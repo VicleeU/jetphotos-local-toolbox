@@ -560,6 +560,15 @@ button{font:inherit;color:inherit}
       });
     });
   });
+  // WorkBuddy 托管页：下载按钮改指随站点一起托管的安装包（自动续上当前分享码）；其余站点仍走 GitHub Release
+  if(/(^|\.)workbuddy\.host$/i.test(location.hostname)){
+    var sc = new URLSearchParams(location.search).get('sharecode');
+    var localDmg = 'dl/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg' + (sc ? '?sharecode=' + encodeURIComponent(sc) : '');
+    document.querySelectorAll('a.btn-dl').forEach(function(a){
+      a.setAttribute('href', localDmg);
+      a.setAttribute('download', 'jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg');
+    });
+  }
 })();
 </script>
 </body>

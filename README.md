@@ -21,6 +21,8 @@ xattr -dr com.apple.quarantine /Applications/图片试车台.app
 
 `jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`（133 MB）
 
+GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.app.workbuddy.host`）的下载按钮自动改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进 GitHub 仓库）。
+
 ## 校验
 
 SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`
