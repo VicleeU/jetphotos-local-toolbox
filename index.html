@@ -118,7 +118,7 @@ button{font:inherit;color:inherit}
 
 /* ---------- local review ---------- */
 .local{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:56px 0 0}
-.local-lead{margin:22px 0 0;font-size:clamp(24px,3.1vw,40px);line-height:1.2;font-weight:900;letter-spacing:-.022em;color:var(--ink)}
+.local-lead{margin:0;font-size:clamp(24px,3.1vw,40px);line-height:1.2;font-weight:900;letter-spacing:-.022em;color:var(--ink)}
 .local-lead mark{background:var(--gold);color:var(--ink);padding:0 .1em .05em;border:1px solid var(--ink)}
 .local-sub{display:flex;align-items:center;gap:14px;margin:16px 0 0;font-size:clamp(18px,2.05vw,28px);line-height:1.3;font-weight:800;letter-spacing:.01em;color:var(--ink-2)}
 .local-sub::before{content:"";width:34px;height:3px;background:var(--gold);flex:none}
@@ -251,7 +251,7 @@ button{font:inherit;color:inherit}
   .stations-list li:nth-child(n+4){border-bottom:1px solid var(--line)}
   .stations-list li:nth-child(n+5){border-bottom:0}
   .local{padding:34px 0 0}
-  .local-lead{margin:18px 0 0;font-size:clamp(24px,7.2vw,30px);word-break:keep-all}
+  .local-lead{margin:0;font-size:clamp(24px,7.2vw,30px);word-break:keep-all}
   .local-lead mark{display:inline-block;margin-top:6px}
   .local-sub{gap:10px;margin-top:12px;font-size:clamp(17px,4.9vw,21px)}
   .local-sub::before{width:20px;height:2px}
@@ -360,7 +360,6 @@ button{font:inherit;color:inherit}
   <section class="local" id="local" aria-label="本地审图说明">
     <div class="wrap">
       <div class="reveal">
-        <div class="eyebrow">本地审图说明 · Local Review</div>
         <p class="local-lead">把 JetPhotos 官方审图工具，<mark>放在本地。</mark></p>
         <p class="local-sub">告别网络不稳定的困扰</p>
       </div>
