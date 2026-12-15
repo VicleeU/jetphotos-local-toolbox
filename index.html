@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片试车台 — JetPhotos 投稿前的本地审图工具箱 · macOS</title>
+<meta name="description" content="图片试车台：JetPhotos 投稿前的本地审图工具箱。预检、灰尘、亮度直方图、RGB 三通道、地平线、居中六个检查位，本机 CoreML 识别，支持 Lightroom 导出联动。免费下载 macOS 版（Apple Silicon）。">
+<meta name="theme-color" content="#181b1f">
+<link rel="icon" type="image/png" href="assets/icon-64.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="图片试车台">
+<meta property="og:title" content="图片试车台 — JetPhotos 投稿前的本地审图工具箱">
+<meta property="og:description" content="六个检查位，一块屏幕。曝光、地平线、灰尘与居中，投稿前在本机一次过检。">
+<meta property="og:url" content="https://vicleeu.github.io/jetphotos-local-toolbox/">
+<meta property="og:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="图片试车台 — JetPhotos 投稿前的本地审图工具箱">
+<meta name="twitter:description" content="六个检查位，一块屏幕。投稿前在本机一次过检。免费下载 macOS 版（Apple Silicon）。">
+<meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
+<script>document.documentElement.classList.add('js');</script>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --char:#181b1f;
+  --bar:#24282c;
+  --bar-2:#2d3238;
+  --ink:#161a1f;
+  --ink-2:#4a535d;
+  --ink-3:#5f6a75;
+  --bg:#e4e7ec;
+  --paper:#f5f7fa;
+  --line:rgba(22,26,31,.16);
+  --line-strong:rgba(22,26,31,.34);
+  --gold:#f5c518;
+  --gold-2:#ffd84a;
+  --white-line:rgba(255,255,255,.13);
+  --sans:"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --wrap:1240px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+img,svg{display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+::selection{background:var(--gold);color:var(--ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{width:min(var(--wrap),100% - 48px);margin-inline:auto}
+#tools,#download{scroll-margin-top:66px}
+.mono{font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase}
+
+/* ---------- top nav ---------- */
+.top{position:sticky;top:0;z-index:50;background:rgba(24,27,31,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top .wrap{height:66px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;min-width:0}
+.brand img{width:30px;height:30px;border-radius:6px;flex:none}
+.brand b{font-size:15.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.brand em{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:rgba(255,255,255,.44);border-left:1px solid rgba(255,255,255,.2);padding-left:11px;white-space:nowrap}
+.nav-links{display:flex;align-items:center;gap:28px}
+.nav-links a{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.66);transition:color .2s var(--ease);white-space:nowrap}
+.nav-links a:hover{color:var(--gold)}
+.nav-links a.nav-cta{background:var(--gold);color:var(--ink);font-family:var(--sans);font-weight:800;font-size:13px;letter-spacing:.02em;padding:8px 16px;transition:background .2s var(--ease)}
+.nav-links a.nav-cta:hover{background:var(--gold-2)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;background:var(--char);color:#fff;padding:74px 0 0}
+.hero-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hero-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.085) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%)}
+.hud{position:absolute;right:-150px;top:-120px;width:760px;height:760px;opacity:.9;animation:hud-spin 160s linear infinite}
+@keyframes hud-spin{to{transform:rotate(360deg)}}
+.hero .wrap{position:relative;z-index:2}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);margin-bottom:42px}
+.hero-top .l{display:flex;align-items:center;gap:10px}
+.hero-top .sq{width:8px;height:8px;background:var(--gold);flex:none}
+.hero h1{font-size:clamp(62px,11.4vw,158px);line-height:.94;letter-spacing:-.028em;font-weight:900;margin:0;color:#fff;display:flex;align-items:flex-end;flex-wrap:wrap}
+.hero h1 .mark{width:.19em;height:.19em;background:var(--gold);margin:0 0 .055em .06em;flex:none}
+.hero .lede{margin:30px 0 0;max-width:640px;font-size:clamp(15.5px,1.55vw,19px);line-height:1.85;color:rgba(255,255,255,.7)}
+.hero .lede b{color:#fff;font-weight:700}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.btn{display:inline-flex;align-items:center;gap:14px;height:56px;padding:0 24px;border:1px solid transparent;border-radius:2px;font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),color .18s var(--ease)}
+.btn .k{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;opacity:.62}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn-gold:hover{background:var(--gold-2);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.16)}
+.btn-gold:active{transform:translateY(0)}
+.btn-line{border-color:rgba(255,255,255,.28);color:#fff;background:transparent}
+.btn-line:hover{border-color:var(--gold);color:var(--gold)}
+.hero-note{margin:16px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:rgba(255,255,255,.42);line-height:1.7}
+
+/* hero stage */
+.stage-wrap{position:relative;margin-top:56px;margin-bottom:-164px;z-index:3}
+.stage{border:1px solid rgba(255,255,255,.2);background:#0f1114;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
+.stage-bar{height:38px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 15px;background:#13161a;border-bottom:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.52);white-space:nowrap;overflow:hidden}
+.stage-bar .l{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stage-bar .dot{width:6px;height:6px;background:var(--gold);flex:none}
+.stage-bar b{color:rgba(255,255,255,.86);font-weight:600}
+.stage img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center}
+.crop{position:absolute;width:18px;height:18px;border:1px solid var(--gold);z-index:4;pointer-events:none}
+.crop.tl{top:-9px;left:-9px;border-right:0;border-bottom:0}
+.crop.tr{top:-9px;right:-9px;border-left:0;border-bottom:0}
+.crop.bl{bottom:-9px;left:-9px;border-right:0;border-top:0}
+.crop.br{bottom:-9px;right:-9px;border-left:0;border-top:0}
+
+/* ---------- section heads ---------- */
+.eyebrow{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.17em;color:var(--ink-2);text-transform:uppercase}
+.eyebrow::before{content:"";width:9px;height:9px;background:var(--gold);border:1px solid var(--ink);flex:none}
+.eyebrow.light{color:rgba(255,255,255,.55)}
+.eyebrow.light::before{border-color:transparent}
+.sec-head{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:end;margin-bottom:42px}
+.sec-head h2{font-size:clamp(34px,4.5vw,58px);line-height:1.08;letter-spacing:-.022em;font-weight:900;margin:16px 0 0}
+.sec-head>p{margin:0 0 5px;padding-left:16px;border-left:2px solid var(--gold);color:var(--ink-2);font-size:14.5px;line-height:1.85;max-width:420px;justify-self:end}
+
+/* ---------- tools ---------- */
+.tools{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:258px 0 112px}
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-strong);border-left:1px solid var(--line-strong);background:rgba(245,247,250,.7)}
+.tool{position:relative;min-height:238px;display:flex;flex-direction:column;padding:25px 26px 28px;border-right:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);background:rgba(245,247,250,.86);transition:background .26s var(--ease),color .26s var(--ease)}
+.tool-hd{display:flex;align-items:center;gap:12px}
+.tool .num{width:29px;height:29px;display:grid;place-items:center;background:var(--gold);border:1px solid var(--ink);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--ink);transition:background .26s var(--ease),color .26s var(--ease),border-color .26s var(--ease)}
+.tool .en{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);transition:color .26s var(--ease)}
+.tool .ico{margin-left:auto;width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:.78;transition:stroke .26s var(--ease),opacity .26s var(--ease)}
+.tool h3{font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-.012em;margin:28px 0 9px;transition:color .26s var(--ease)}
+.tool p{margin:0;font-size:13.5px;line-height:1.82;color:var(--ink-2);max-width:31em;transition:color .26s var(--ease)}
+.tool:hover{background:var(--char);color:#fff}
+.tool:hover .num{background:var(--gold);border-color:var(--gold)}
+.tool:hover .en{color:rgba(255,255,255,.48)}
+.tool:hover .ico{stroke:var(--gold);opacity:1}
+.tool:hover h3{color:#fff}
+.tool:hover p{color:rgba(255,255,255,.68)}
+
+/* ---------- showcase ---------- */
+.showcase{position:relative;background:var(--char);color:#fff;padding:96px 0 100px;overflow:hidden}
+.showcase::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:linear-gradient(90deg,#000,transparent 76%);mask-image:linear-gradient(90deg,#000,transparent 76%);pointer-events:none}
+.showcase .wrap{position:relative;z-index:1}
+.show-grid{display:grid;grid-template-columns:.88fr 1.12fr;gap:64px;align-items:center}
+.show-copy h2{font-size:clamp(32px,3.7vw,48px);line-height:1.14;letter-spacing:-.02em;font-weight:900;margin:17px 0 18px}
+.show-copy>p{margin:0;color:rgba(255,255,255,.64);font-size:14.5px;line-height:1.9;max-width:440px}
+.spec-list{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--white-line)}
+.spec-list li{display:flex;gap:15px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--white-line);font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.82)}
+.spec-list i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--gold);flex:none}
+.spec-list b{color:#fff;font-weight:700}
+.spec-list span{color:rgba(255,255,255,.48)}
+.shot{position:relative;border:1px solid rgba(255,255,255,.2);background:#0f1114;padding:8px;box-shadow:16px 16px 0 var(--gold)}
+.shot img{width:100%;height:auto}
+.shot-meta{display:flex;justify-content:space-between;gap:14px;margin-top:26px;font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:rgba(255,255,255,.42)}
+.shot-meta b{color:var(--gold);font-weight:500}
+
+/* ---------- download ---------- */
+.download{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:102px 0 116px}
+.dl-grid{display:grid;grid-template-columns:1.16fr .84fr;gap:26px;align-items:stretch}
+.dl-grid>*{min-width:0}
+.card{position:relative;min-width:0}
+.card-mac{background:#fff;border:1px solid var(--ink);box-shadow:10px 10px 0 var(--ink)}
+.card-strip{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:11px 20px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.card-strip b{color:var(--gold);font-weight:600}
+.card-body{padding:28px 30px 28px}
+.card-hd{display:flex;align-items:center;gap:15px;min-width:0}
+.card-hd>div{min-width:0}
+.card-hd img{width:56px;height:56px;border-radius:12px;flex:none}
+.card-hd h3{font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-.012em;margin:0}
+.card-hd .ver{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 24px}
+.chip{display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid var(--line-strong);background:var(--paper);font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.chip.gold{background:var(--gold);border-color:var(--ink);font-weight:700}
+.chip.no{border-style:dashed;color:var(--ink-3);background:transparent;font-weight:500}
+.btn-dl{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;height:64px;padding:0 22px;background:var(--gold);border:1px solid var(--ink);border-radius:2px;font-size:18px;font-weight:900;letter-spacing:.01em;color:var(--ink);transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
+.btn-dl .r{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.btn-dl:hover{background:var(--gold-2);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.btn-dl:active{transform:translate(0,0);box-shadow:none}
+.dl-sub{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:15px}
+.textlink{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);border-bottom:1px solid var(--line-strong);padding-bottom:2px;transition:color .18s var(--ease),border-color .18s var(--ease)}
+.textlink:hover{color:var(--ink);border-color:var(--ink)}
+.copy-btn{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--line-strong);background:transparent;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;transition:background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease)}
+.copy-btn:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.copy-btn.done{background:var(--gold);border-color:var(--ink);color:var(--ink)}
+.sha{display:flex;align-items:center;gap:12px;margin-top:13px;padding:10px 12px;background:var(--paper);border:1px solid var(--line);min-width:0}
+.sha span{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--ink-3);flex:none}
+.sha code{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.sha .copy-btn{flex:none;height:26px;padding:0 8px}
+.first-open{margin-top:24px;padding-top:22px;border-top:1px dashed var(--line-strong)}
+.first-open h4{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-2)}
+.first-open h4::before{content:"";width:7px;height:7px;background:var(--gold);border:1px solid var(--ink)}
+.first-open ol{list-style:none;margin:0;padding:0;display:grid;gap:9px;counter-reset:step}
+.first-open li{position:relative;padding-left:28px;font-size:13.5px;line-height:1.78;color:var(--ink-2);counter-increment:step}
+.first-open li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:2px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--ink);background:var(--gold);border:1px solid var(--ink);width:20px;height:19px;display:grid;place-items:center}
+.first-open b{color:var(--ink);font-weight:700}
+.cmd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:11px 12px;background:var(--ink);color:#fff;min-width:0}
+.cmd code{font-family:var(--mono);font-size:11px;letter-spacing:0;line-height:1.6;color:#f1f3f5;overflow-wrap:anywhere;flex:1;min-width:0}
+.cmd code b{color:var(--gold);font-weight:500;user-select:none}
+.cmd .copy-btn{flex:none;height:26px;padding:0 8px;border-color:rgba(255,255,255,.28);color:rgba(255,255,255,.78)}
+.cmd .copy-btn:hover{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.cmd .copy-btn.done{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+
+.card-win{background:var(--bar);border:1px solid rgba(0,0,0,.6);color:#fff;display:flex;flex-direction:column;padding:26px 28px 28px;overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.038) 0 1px,transparent 1px 13px)}
+.card-win .win-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:rgba(255,255,255,.44);text-transform:uppercase}
+.win-status{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.24);padding:5px 8px;color:rgba(255,255,255,.7);font-size:9.5px}
+.win-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.card-win h3{font-size:clamp(32px,3.2vw,42px);line-height:1.1;font-weight:900;letter-spacing:-.022em;margin:38px 0 10px}
+.card-win .sub-en{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:rgba(255,255,255,.4);text-transform:uppercase}
+.card-win p{margin:26px 0 0;font-size:13.5px;line-height:1.85;color:rgba(255,255,255,.64);max-width:32em}
+.win-disabled{margin-top:auto;padding-top:30px}
+.win-disabled div{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border:1px dashed rgba(255,255,255,.28);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:rgba(255,255,255,.46);text-transform:uppercase;user-select:none}
+.win-pane{position:absolute;right:-26px;bottom:-34px;width:190px;height:190px;opacity:.09;pointer-events:none}
+.win-pane i{position:absolute;width:76px;height:76px;border:1px solid #fff}
+.win-pane i:nth-child(1){left:0;top:0}.win-pane i:nth-child(2){right:0;top:0}.win-pane i:nth-child(3){left:0;bottom:0}.win-pane i:nth-child(4){right:0;bottom:0}
+
+/* ---------- footer ---------- */
+.foot{background:var(--ink);color:rgba(255,255,255,.6);border-top:6px solid var(--gold)}
+.foot-main{display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;padding:30px 0 24px}
+.foot-brand{display:flex;align-items:center;gap:10px;color:#fff}
+.foot-brand img{width:26px;height:26px;border-radius:5px}
+.foot-brand b{font-size:14.5px;font-weight:800}
+.foot-brand span{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-left:4px}
+.foot p{margin:0;font-size:12px;line-height:1.7;color:rgba(255,255,255,.46);max-width:520px}
+.foot-links{display:flex;gap:24px}
+.foot-links a{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:color .2s var(--ease)}
+.foot-links a:hover{color:var(--gold)}
+.foot-base{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 0 20px;border-top:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:rgba(255,255,255,.32);text-transform:uppercase}
+
+/* ---------- reveal ---------- */
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal[data-d="1"]{transition-delay:.08s}
+.js .reveal[data-d="2"]{transition-delay:.16s}
+.js .reveal[data-d="3"]{transition-delay:.24s}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .show-grid{gap:44px}
+  .dl-grid{grid-template-columns:1fr;gap:22px}
+  .card-win{min-height:360px}
+}
+@media (max-width:940px){
+  .tools{padding-top:210px}
+  .stage-wrap{margin-bottom:-118px}
+  .sec-head{grid-template-columns:1fr;gap:18px;align-items:start}
+  .sec-head>p{justify-self:start;max-width:560px}
+  .tools-grid{grid-template-columns:repeat(2,1fr)}
+  .tool{min-height:220px}
+  .show-grid{grid-template-columns:1fr;gap:38px}
+  .show-copy>p{max-width:620px}
+  .shot{box-shadow:10px 10px 0 var(--gold)}
+}
+@media (max-width:720px){
+  .wrap{width:min(var(--wrap),100% - 36px)}
+  .top .wrap{height:58px}
+  #tools,#download{scroll-margin-top:58px}
+  .brand em{display:none}
+  .nav-links{gap:16px}
+  .nav-links a:not(.nav-cta){display:none}
+  .hero{padding-top:46px}
+  .hero-top{margin-bottom:32px;font-size:9px;letter-spacing:.1em}
+  .hero-top .r{display:none}
+  .hero .lede{margin-top:24px;line-height:1.8}
+  .cta-row{margin-top:28px}
+  .btn{height:52px;padding:0 18px;font-size:15px}
+  .hero-note{font-size:9.5px;letter-spacing:.04em}
+  .stage-wrap{margin-top:36px;margin-bottom:-68px}
+  .crop{display:none}
+  .stage-bar{height:32px;font-size:8.5px;letter-spacing:.06em;padding:0 10px}
+  .stage-bar .r{display:none}
+  .tools{padding:136px 0 72px}
+  .tools-grid{grid-template-columns:1fr}
+  .tool{min-height:0;padding:22px 20px 24px}
+  .tool h3{margin-top:20px;font-size:21px}
+  .sec-head{margin-bottom:30px}
+  .showcase{padding:68px 0 74px}
+  .spec-list{margin-top:22px}
+  .shot{padding:5px;box-shadow:7px 7px 0 var(--gold)}
+  .shot-meta{margin-top:18px;font-size:8.5px}
+  .download{padding:74px 0 80px}
+  .card-mac{box-shadow:6px 6px 0 var(--ink)}
+  .card-body{padding:22px 18px 22px}
+  .card-strip{padding:10px 16px}
+  .card-hd h3{font-size:20px}
+  .card-hd img{width:48px;height:48px;border-radius:10px}
+  .btn-dl{height:60px;font-size:17px;padding:0 18px}
+  .card-win{padding:22px 20px 24px;min-height:330px}
+  .card-win h3{margin-top:28px}
+  .win-disabled div{height:50px}
+  .foot-main{padding:26px 0 20px}
+}
+@media (max-width:380px){
+  .hero h1{font-size:56px}
+  .btn{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="图片试车台 首页">
+      <img src="assets/icon-180.png" alt="">
+      <b>图片试车台</b>
+      <em>JETPHOTOS LOCAL TOOLBOX</em>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#tools">检查位</a>
+      <a href="#download">下载</a>
+      <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="nav-cta" href="#download">下载 macOS 版</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <svg class="hud" viewBox="0 0 760 760" fill="none">
+        <circle cx="380" cy="380" r="356" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+        <circle cx="380" cy="380" r="290" stroke="rgba(255,255,255,.055)" stroke-width="1"/>
+        <circle cx="380" cy="380" r="214" stroke="rgba(245,197,24,.16)" stroke-width="1" stroke-dasharray="3 9"/>
+        <circle cx="380" cy="380" r="132" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+        <path d="M380 10v76M380 674v76M10 380h76M674 380h76" stroke="rgba(245,197,24,.34)" stroke-width="1"/>
+        <path d="M380 24v38M380 698v38M24 380h38M698 380h38" stroke="rgba(255,255,255,.26)" stroke-width="1"/>
+        <g stroke="rgba(255,255,255,.18)" stroke-width="1">
+          <path d="M380 132v18M380 610v18M132 380h18M610 380h18"/>
+        </g>
+        <path d="M380 166l14 186-14 32-14-32 14-186z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+        <path d="M594 380l-186 14-32-14 32-14 186 14z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="wrap">
+      <div class="hero-top">
+        <span class="l"><i class="sq"></i>Swiss Avionics Edition</span>
+        <span class="r">macOS · Apple Silicon · v1.0.0</span>
+      </div>
+      <h1>图片试车台<span class="mark" aria-hidden="true"></span></h1>
+      <p class="lede"><b>JetPhotos 投稿前的本地审图工具箱。</b>六个检查位，一块屏幕——把曝光、地平线、灰尘和居中一次看全。</p>
+      <div class="cta-row">
+        <a class="btn btn-gold" href="#download">下载 macOS 版 <span class="k">133 MB ↓</span></a>
+        <a class="btn btn-line" href="#tools">查看六个检查位</a>
+      </div>
+      <p class="hero-note">仅支持 Apple Silicon（M 系列）· macOS 11 及以上 · Windows 版待开放</p>
+
+      <div class="stage-wrap reveal">
+        <i class="crop tl" aria-hidden="true"></i><i class="crop tr" aria-hidden="true"></i>
+        <i class="crop bl" aria-hidden="true"></i><i class="crop br" aria-hidden="true"></i>
+        <figure class="stage" style="margin:0">
+          <div class="stage-bar">
+            <span class="l"><i class="dot"></i><b>FIG. 01</b> — PREFLIGHT / 投稿预检</span>
+            <span class="r">LIVE PREVIEW · 1440 × 900</span>
+          </div>
+          <img src="assets/app-preflight.jpg" width="2400" height="1500" alt="图片试车台 瑞士航电主题：右侧显示投稿预检结果，左侧为待检照片画布" fetchpriority="high">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="tools" id="tools">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <div class="eyebrow">01 / Stations 01–06</div>
+          <h2>六个检查位，<br>一张一张过。</h2>
+        </div>
+        <p>按数字键 1–6 切换。主体识别、灰尘扫描与画质体检都在本机完成，不上传你的照片。</p>
+      </div>
+
+      <div class="tools-grid">
+        <article class="tool reveal">
+          <div class="tool-hd">
+            <span class="num">01</span><span class="en">Preflight</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 7-7"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+          </div>
+          <h3>投稿预检</h3>
+          <p>格式、体积、分辨率、长宽比、曝光与对比度、灰尘与细节，一屏给出通过 / 注意 / 不过。</p>
+        </article>
+        <article class="tool reveal" data-d="1">
+          <div class="tool-hd">
+            <span class="num">02</span><span class="en">Dust</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/><circle cx="9.2" cy="9.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="13.2" cy="12.2" r=".9" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <h3>灰尘检查</h3>
+          <p>1:1 官方 Q16 均衡，叠加 AI 天空脏点扫描；自动标出疑似灰尘并编号，配合放大镜逐个确认。</p>
+        </article>
+        <article class="tool reveal" data-d="2">
+          <div class="tool-hd">
+            <span class="num">03</span><span class="en">Histogram</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 19v-5"/><path d="M10 19V9"/><path d="M14 19V6"/><path d="M18 19v-8"/></svg>
+          </div>
+          <h3>亮度直方图</h3>
+          <p>看清曝光分布与高光、阴影溢出；可调取官方亮度直方图，与本工具结果并排对照。</p>
+        </article>
+        <article class="tool reveal">
+          <div class="tool-hd">
+            <span class="num">04</span><span class="en">RGB</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.5"/><circle cx="8.6" cy="14.5" r="4.5"/><circle cx="15.4" cy="14.5" r="4.5"/></svg>
+          </div>
+          <h3>RGB 三通道</h3>
+          <p>红、绿、蓝三通道直方图叠加查看，排查偏色和单通道溢出，同样支持官方图对照。</p>
+        </article>
+        <article class="tool reveal" data-d="1">
+          <div class="tool-hd">
+            <span class="num">05</span><span class="en">Horizon</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path d="M12 5v14"/><path d="M7 9l-2 3 2 3"/><path d="M17 9l2 3-2 3"/></svg>
+          </div>
+          <h3>地平线检查</h3>
+          <p>在画面里拉取两条以上竖直线，透视解算水平倾角，带 3× 放大镜与旋转预览。</p>
+        </article>
+        <article class="tool reveal" data-d="2">
+          <div class="tool-hd">
+            <span class="num">06</span><span class="en">Center</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 5v2.5M12 16.5V19M4 12h2.5M17.5 12H20"/></svg>
+          </div>
+          <h3>居中检查</h3>
+          <p>AI 自动框选机身，算出上下与左右居中差值；四个极值点可手动拖动微调。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHOWCASE -->
+  <section class="showcase">
+    <div class="wrap">
+      <div class="show-grid">
+        <div class="show-copy reveal">
+          <div class="eyebrow light">02 / Inside Dust Station</div>
+          <h2>把灰尘，<br>放大给眼睛看。</h2>
+          <p>上站前，先用官方的观看方式看一遍。Q16 均衡把天空的脏点拉出来，剩下的交给 AI 和你的眼睛。</p>
+          <ul class="spec-list">
+            <li><i>01</i><span><b>1:1 官方 Q16 均衡</b> <span>· 对齐上站后的真实观感</span></span></li>
+            <li><i>02</i><span><b>AI 天空脏点扫描</b> <span>· 自动标出疑似灰尘并编号</span></span></li>
+            <li><i>03</i><span><b>3.5× 放大镜 + 人工纠错</b> <span>· 逐点确认，可导出复核</span></span></li>
+          </ul>
+        </div>
+        <div class="reveal" data-d="1">
+          <figure class="shot" style="margin:0">
+            <img src="assets/app-dust.jpg" width="2200" height="1375" loading="lazy" alt="图片试车台 灰尘检查界面：Q16 均衡后的照片画面与自动标记的疑似灰尘点">
+          </figure>
+          <div class="shot-meta"><span><b>FIG. 02</b> — DUST / 灰尘检查</span><span>Q16 · AI SPOT SCAN · 3.5×</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section class="download" id="download">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <div class="eyebrow">03 / Download</div>
+          <h2>下载安装</h2>
+        </div>
+        <p>打开 DMG，把「图片试车台」拖进「应用程序」即可使用。首次打开若被系统拦截，按下方步骤放行。</p>
+      </div>
+
+      <div class="dl-grid">
+        <article class="card card-mac reveal">
+          <div class="card-strip"><span>macOS Build</span><b>Apple Silicon · Available</b></div>
+          <div class="card-body">
+            <div class="card-hd">
+              <img src="assets/icon-180.png" alt="" width="56" height="56">
+              <div>
+                <h3>图片试车台 for macOS</h3>
+                <div class="ver">V1.0.0 · DMG · 133 MB</div>
+              </div>
+            </div>
+
+            <div class="chips">
+              <span class="chip gold">Apple Silicon（M 系列）</span>
+              <span class="chip">macOS 11 及以上</span>
+              <span class="chip no">Intel Mac 暂不支持</span>
+            </div>
+
+            <a class="btn-dl" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/%E5%9B%BE%E7%89%87%E8%AF%95%E8%BD%A6%E5%8F%B0-1.0.0-macOS-arm64.dmg" rel="noopener">
+              <span>下载 DMG</span>
+              <span class="r">133 MB <span aria-hidden="true">↓</span></span>
+            </a>
+
+            <div class="dl-sub">
+              <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release ↗</a>
+              <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">问题反馈 ↗</a>
+            </div>
+
+            <div class="sha">
+              <span>SHA-256</span>
+              <code>7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049</code>
+              <button class="copy-btn" type="button" data-copy="7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049" data-label="复制">复制</button>
+            </div>
+
+            <div class="first-open">
+              <h4>首次打开 · First Launch</h4>
+              <ol>
+                <li>打开 DMG，把 <b>图片试车台</b> 拖进 <b>Applications / 应用程序</b>。</li>
+                <li>先双击一次；若提示无法验证，打开 <b>系统设置 → 隐私与安全性</b>，点 <b>仍要打开</b>。</li>
+                <li>仍被拦截时，在终端运行：</li>
+              </ol>
+              <div class="cmd">
+                <code><b>$ </b>xattr -dr com.apple.quarantine /Applications/图片试车台.app</code>
+                <button class="copy-btn" type="button" data-copy="xattr -dr com.apple.quarantine /Applications/图片试车台.app" data-label="复制">复制</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card card-win reveal" data-d="1" id="windows">
+          <div class="win-top"><span>Windows Build</span><span class="win-status">待开放</span></div>
+          <div>
+            <h3>Windows 版</h3>
+            <div class="sub-en">Coming Later · Not Yet Available</div>
+            <p>首发仅提供 macOS 版，且仅支持 Apple Silicon。Windows 版暂未开放下载。</p>
+          </div>
+          <div class="win-disabled">
+            <div>Windows 版 · 待开放</div>
+          </div>
+          <div class="win-pane" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-main">
+      <div>
+        <div class="foot-brand">
+          <img src="assets/icon-64.png" alt="" width="26" height="26">
+          <b>图片试车台</b><span>v1.0.0</span>
+        </div>
+        <p style="margin-top:12px">JetPhotos 投稿前的本地自检桌面工具箱。非 JetPhotos 官方工具；图片默认在本机处理，官方直方图获取与上传功能需联网访问对应网站。</p>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">反馈 ↗</a>
+        <a href="#download">下载</a>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 VicLee</span>
+      <span>Swiss Avionics Theme · macOS ARM64 · Local-first</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* reveal on scroll */
+  var items = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window) || reduce){
+    items.forEach(function(el){ el.classList.add('in'); });
+  }else{
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+    items.forEach(function(el){ io.observe(el); });
+  }
+  /* copy buttons */
+  function copyText(text){
+    if(navigator.clipboard && window.isSecureContext){ return navigator.clipboard.writeText(text); }
+    return new Promise(function(resolve, reject){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy') ? resolve() : reject(new Error('copy failed')); }
+      catch(e){ reject(e); }
+      finally{ ta.remove(); }
+    });
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var orig = btn.getAttribute('data-label') || '复制';
+      copyText(btn.getAttribute('data-copy') || '').then(function(){
+        btn.textContent = '已复制 ✓'; btn.classList.add('done');
+        clearTimeout(btn._t);
+        btn._t = setTimeout(function(){ btn.textContent = orig; btn.classList.remove('done'); }, 1600);
+      }).catch(function(){
+        btn.textContent = '复制失败';
+        clearTimeout(btn._t);
+        btn._t = setTimeout(function(){ btn.textContent = orig; }, 1600);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
