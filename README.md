@@ -19,6 +19,10 @@
 xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
+## 安装包
+
+`jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`（133 MB）
+
 ## 校验
 
 SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`
