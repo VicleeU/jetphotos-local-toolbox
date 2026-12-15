@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片试车台 — JetPhotos 投稿前的本地审图工具箱 · macOS</title>
-<meta name="description" content="图片试车台：JetPhotos 投稿前的本地审图工具箱。预检、灰尘、亮度直方图、RGB 三通道、地平线、居中六个检查位，本机 CoreML 识别，支持 Lightroom 导出联动。免费下载 macOS 版（Apple Silicon）。">
+<title>图片试车台 — 把 JetPhotos 官方审图工具，放在本地</title>
+<meta name="description" content="把 JetPhotos 官方审图工具，放在本地。告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
 <meta name="theme-color" content="#181b1f">
 <link rel="icon" type="image/png" href="assets/icon-64.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="图片试车台">
-<meta property="og:title" content="图片试车台 — JetPhotos 投稿前的本地审图工具箱">
-<meta property="og:description" content="六个检查位，一块屏幕。曝光、地平线、灰尘与居中，投稿前在本机一次过检。">
+<meta property="og:title" content="把 JetPhotos 官方审图工具，放在本地">
+<meta property="og:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
 <meta property="og:url" content="https://vicleeu.github.io/jetphotos-local-toolbox/">
 <meta property="og:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="图片试车台 — JetPhotos 投稿前的本地审图工具箱">
-<meta name="twitter:description" content="六个检查位，一块屏幕。投稿前在本机一次过检。免费下载 macOS 版（Apple Silicon）。">
+<meta name="twitter:title" content="把 JetPhotos 官方审图工具，放在本地">
+<meta name="twitter:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
 <meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <script>document.documentElement.classList.add('js');</script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -27,7 +27,6 @@
 :root{
   --char:#181b1f;
   --bar:#24282c;
-  --bar-2:#2d3238;
   --ink:#161a1f;
   --ink-2:#4a535d;
   --ink-3:#5f6a75;
@@ -37,7 +36,6 @@
   --line-strong:rgba(22,26,31,.34);
   --gold:#f5c518;
   --gold-2:#ffd84a;
-  --white-line:rgba(255,255,255,.13);
   --sans:"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
   --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
@@ -53,7 +51,6 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wrap{width:min(var(--wrap),100% - 48px);margin-inline:auto}
 #tools,#download{scroll-margin-top:66px}
-.mono{font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase}
 
 /* ---------- top nav ---------- */
 .top{position:sticky;top:0;z-index:50;background:rgba(24,27,31,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.1)}
@@ -69,36 +66,36 @@ button{font:inherit;color:inherit}
 .nav-links a.nav-cta:hover{background:var(--gold-2)}
 
 /* ---------- hero ---------- */
-.hero{position:relative;background:var(--char);color:#fff;padding:74px 0 0}
+.hero{position:relative;background:var(--char);color:#fff;padding:78px 0 0}
 .hero-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .hero-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.085) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%)}
-.hud{position:absolute;right:-150px;top:-120px;width:760px;height:760px;opacity:.9;animation:hud-spin 160s linear infinite}
+.hud{position:absolute;right:-150px;top:-150px;width:760px;height:760px;opacity:.9;animation:hud-spin 160s linear infinite}
 @keyframes hud-spin{to{transform:rotate(360deg)}}
 .hero .wrap{position:relative;z-index:2}
-.hero-top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);margin-bottom:42px}
-.hero-top .l{display:flex;align-items:center;gap:10px}
-.hero-top .sq{width:8px;height:8px;background:var(--gold);flex:none}
-.hero h1{font-size:clamp(62px,11.4vw,158px);line-height:.94;letter-spacing:-.028em;font-weight:900;margin:0;color:#fff;display:flex;align-items:flex-end;flex-wrap:wrap}
-.hero h1 .mark{width:.19em;height:.19em;background:var(--gold);margin:0 0 .055em .06em;flex:none}
-.hero .lede{margin:30px 0 0;max-width:640px;font-size:clamp(15.5px,1.55vw,19px);line-height:1.85;color:rgba(255,255,255,.7)}
-.hero .lede b{color:#fff;font-weight:700}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
-.btn{display:inline-flex;align-items:center;gap:14px;height:56px;padding:0 24px;border:1px solid transparent;border-radius:2px;font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),color .18s var(--ease)}
-.btn .k{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;opacity:.62}
+.kicker{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);text-transform:uppercase}
+.kicker::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
+.hero h1{margin:30px 0 0;font-size:clamp(37px,5.5vw,82px);line-height:1.16;letter-spacing:-.025em;font-weight:900;color:#fff;max-width:1080px}
+.hero h1 .ln{display:block}
+.hero h1 .nb{white-space:nowrap}
+.hero h1 mark{display:inline-block;background:var(--gold);color:var(--ink);padding:0 .12em .05em;margin-top:.1em;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
+.hero .sub{display:flex;align-items:center;gap:13px;margin:26px 0 0;font-size:clamp(15px,1.5vw,18px);line-height:1.7;font-weight:500;letter-spacing:.04em;color:rgba(255,255,255,.74)}
+.hero .sub::before{content:"";width:26px;height:2px;background:var(--gold);flex:none}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:36px}
+.btn{display:inline-flex;align-items:center;gap:16px;height:58px;padding:0 24px;border:1px solid transparent;border-radius:2px;font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),color .18s var(--ease)}
+.btn .k{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;opacity:.62}
 .btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .btn-gold:hover{background:var(--gold-2);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.16)}
 .btn-gold:active{transform:translateY(0)}
-.btn-line{border-color:rgba(255,255,255,.28);color:#fff;background:transparent}
-.btn-line:hover{border-color:var(--gold);color:var(--gold)}
-.hero-note{margin:16px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:rgba(255,255,255,.42);line-height:1.7}
+.hero-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:17px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;color:rgba(255,255,255,.44);line-height:1.7}
+.hero-note span{white-space:nowrap}
+.hero-note i{font-style:normal;opacity:.6}
 
 /* hero stage */
-.stage-wrap{position:relative;margin-top:56px;margin-bottom:-164px;z-index:3}
-.stage{border:1px solid rgba(255,255,255,.2);background:#0f1114;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
-.stage-bar{height:38px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 15px;background:#13161a;border-bottom:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.52);white-space:nowrap;overflow:hidden}
+.stage-wrap{position:relative;margin-top:54px;margin-bottom:-158px;z-index:3}
+.stage{margin:0;border:1px solid rgba(255,255,255,.2);background:#0f1114;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
+.stage-bar{height:36px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 15px;background:#13161a;border-bottom:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.52);white-space:nowrap;overflow:hidden}
 .stage-bar .l{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .stage-bar .dot{width:6px;height:6px;background:var(--gold);flex:none}
-.stage-bar b{color:rgba(255,255,255,.86);font-weight:600}
 .stage img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center}
 .crop{position:absolute;width:18px;height:18px;border:1px solid var(--gold);z-index:4;pointer-events:none}
 .crop.tl{top:-9px;left:-9px;border-right:0;border-bottom:0}
@@ -106,51 +103,26 @@ button{font:inherit;color:inherit}
 .crop.bl{bottom:-9px;left:-9px;border-right:0;border-top:0}
 .crop.br{bottom:-9px;right:-9px;border-left:0;border-top:0}
 
-/* ---------- section heads ---------- */
-.eyebrow{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.17em;color:var(--ink-2);text-transform:uppercase}
-.eyebrow::before{content:"";width:9px;height:9px;background:var(--gold);border:1px solid var(--ink);flex:none}
-.eyebrow.light{color:rgba(255,255,255,.55)}
-.eyebrow.light::before{border-color:transparent}
-.sec-head{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:end;margin-bottom:42px}
-.sec-head h2{font-size:clamp(34px,4.5vw,58px);line-height:1.08;letter-spacing:-.022em;font-weight:900;margin:16px 0 0}
-.sec-head>p{margin:0 0 5px;padding-left:16px;border-left:2px solid var(--gold);color:var(--ink-2);font-size:14.5px;line-height:1.85;max-width:420px;justify-self:end}
-
-/* ---------- tools ---------- */
-.tools{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:258px 0 112px}
-.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-strong);border-left:1px solid var(--line-strong);background:rgba(245,247,250,.7)}
-.tool{position:relative;min-height:238px;display:flex;flex-direction:column;padding:25px 26px 28px;border-right:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);background:rgba(245,247,250,.86);transition:background .26s var(--ease),color .26s var(--ease)}
-.tool-hd{display:flex;align-items:center;gap:12px}
-.tool .num{width:29px;height:29px;display:grid;place-items:center;background:var(--gold);border:1px solid var(--ink);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--ink);transition:background .26s var(--ease),color .26s var(--ease),border-color .26s var(--ease)}
-.tool .en{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);transition:color .26s var(--ease)}
-.tool .ico{margin-left:auto;width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:.78;transition:stroke .26s var(--ease),opacity .26s var(--ease)}
-.tool h3{font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-.012em;margin:28px 0 9px;transition:color .26s var(--ease)}
-.tool p{margin:0;font-size:13.5px;line-height:1.82;color:var(--ink-2);max-width:31em;transition:color .26s var(--ease)}
-.tool:hover{background:var(--char);color:#fff}
-.tool:hover .num{background:var(--gold);border-color:var(--gold)}
-.tool:hover .en{color:rgba(255,255,255,.48)}
-.tool:hover .ico{stroke:var(--gold);opacity:1}
-.tool:hover h3{color:#fff}
-.tool:hover p{color:rgba(255,255,255,.68)}
-
-/* ---------- showcase ---------- */
-.showcase{position:relative;background:var(--char);color:#fff;padding:96px 0 100px;overflow:hidden}
-.showcase::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:linear-gradient(90deg,#000,transparent 76%);mask-image:linear-gradient(90deg,#000,transparent 76%);pointer-events:none}
-.showcase .wrap{position:relative;z-index:1}
-.show-grid{display:grid;grid-template-columns:.88fr 1.12fr;gap:64px;align-items:center}
-.show-copy h2{font-size:clamp(32px,3.7vw,48px);line-height:1.14;letter-spacing:-.02em;font-weight:900;margin:17px 0 18px}
-.show-copy>p{margin:0;color:rgba(255,255,255,.64);font-size:14.5px;line-height:1.9;max-width:440px}
-.spec-list{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--white-line)}
-.spec-list li{display:flex;gap:15px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--white-line);font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.82)}
-.spec-list i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--gold);flex:none}
-.spec-list b{color:#fff;font-weight:700}
-.spec-list span{color:rgba(255,255,255,.48)}
-.shot{position:relative;border:1px solid rgba(255,255,255,.2);background:#0f1114;padding:8px;box-shadow:16px 16px 0 var(--gold)}
-.shot img{width:100%;height:auto}
-.shot-meta{display:flex;justify-content:space-between;gap:14px;margin-top:26px;font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:rgba(255,255,255,.42)}
-.shot-meta b{color:var(--gold);font-weight:500}
+/* ---------- stations strip ---------- */
+.stations{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:232px 0 46px}
+.stations-bar{display:grid;grid-template-columns:auto 1fr;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);background:rgba(245,247,250,.82)}
+.stations-bar .lab{display:flex;align-items:center;gap:10px;padding:20px 24px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;white-space:nowrap}
+.stations-bar .lab::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
+.stations-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr)}
+.stations-list li{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:19px 20px;border-right:1px solid var(--line);min-width:0;transition:background .2s var(--ease),color .2s var(--ease)}
+.stations-list li:last-child{border-right:0}
+.stations-list i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--ink-3);transition:color .2s var(--ease)}
+.stations-list b{font-size:15px;font-weight:800;letter-spacing:.01em;line-height:1.3;white-space:nowrap}
+.stations-list li:hover{background:var(--char);color:#fff}
+.stations-list li:hover i{color:var(--gold)}
 
 /* ---------- download ---------- */
-.download{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:102px 0 116px}
+.download{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:44px 0 116px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:36px}
+.eyebrow{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.17em;color:var(--ink-2);text-transform:uppercase}
+.eyebrow::before{content:"";width:9px;height:9px;background:var(--gold);border:1px solid var(--ink);flex:none}
+.sec-head h2{font-size:clamp(34px,4.3vw,54px);line-height:1.08;letter-spacing:-.022em;font-weight:900;margin:15px 0 0}
+.sec-meta{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);text-align:right;line-height:1.8;white-space:nowrap}
 .dl-grid{display:grid;grid-template-columns:1.16fr .84fr;gap:26px;align-items:stretch}
 .dl-grid>*{min-width:0}
 .card{position:relative;min-width:0}
@@ -168,7 +140,7 @@ button{font:inherit;color:inherit}
 .chip.gold{background:var(--gold);border-color:var(--ink);font-weight:700}
 .chip.no{border-style:dashed;color:var(--ink-3);background:transparent;font-weight:500}
 .btn-dl{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;height:64px;padding:0 22px;background:var(--gold);border:1px solid var(--ink);border-radius:2px;font-size:18px;font-weight:900;letter-spacing:.01em;color:var(--ink);transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
-.btn-dl .r{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.btn-dl .r{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .btn-dl:hover{background:var(--gold-2);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
 .btn-dl:active{transform:translate(0,0);box-shadow:none}
 .dl-sub{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:15px}
@@ -210,40 +182,36 @@ button{font:inherit;color:inherit}
 
 /* ---------- footer ---------- */
 .foot{background:var(--ink);color:rgba(255,255,255,.6);border-top:6px solid var(--gold)}
-.foot-main{display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;padding:30px 0 24px}
+.foot-main{display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;padding:28px 0 22px}
 .foot-brand{display:flex;align-items:center;gap:10px;color:#fff}
 .foot-brand img{width:26px;height:26px;border-radius:5px}
 .foot-brand b{font-size:14.5px;font-weight:800}
 .foot-brand span{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-left:4px}
-.foot p{margin:0;font-size:12px;line-height:1.7;color:rgba(255,255,255,.46);max-width:520px}
+.foot-note{margin:0;font-size:12px;line-height:1.7;color:rgba(255,255,255,.46)}
 .foot-links{display:flex;gap:24px}
 .foot-links a{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:color .2s var(--ease)}
 .foot-links a:hover{color:var(--gold)}
 .foot-base{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 0 20px;border-top:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:rgba(255,255,255,.32);text-transform:uppercase}
 
 /* ---------- reveal ---------- */
-.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js .reveal{opacity:0;transform:translateY(16px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
 .js .reveal.in{opacity:1;transform:none}
-.js .reveal[data-d="1"]{transition-delay:.08s}
-.js .reveal[data-d="2"]{transition-delay:.16s}
-.js .reveal[data-d="3"]{transition-delay:.24s}
 
 /* ---------- responsive ---------- */
 @media (max-width:1080px){
-  .show-grid{gap:44px}
   .dl-grid{grid-template-columns:1fr;gap:22px}
-  .card-win{min-height:360px}
+  .card-win{min-height:340px}
+  .stations-list li{padding:18px 14px}
 }
 @media (max-width:940px){
-  .tools{padding-top:210px}
-  .stage-wrap{margin-bottom:-118px}
-  .sec-head{grid-template-columns:1fr;gap:18px;align-items:start}
-  .sec-head>p{justify-self:start;max-width:560px}
-  .tools-grid{grid-template-columns:repeat(2,1fr)}
-  .tool{min-height:220px}
-  .show-grid{grid-template-columns:1fr;gap:38px}
-  .show-copy>p{max-width:620px}
-  .shot{box-shadow:10px 10px 0 var(--gold)}
+  .stations{padding-top:200px}
+  .stage-wrap{margin-bottom:-112px}
+  .stations-bar{grid-template-columns:1fr}
+  .stations-bar .lab{padding:14px 18px}
+  .stations-list{grid-template-columns:repeat(3,1fr)}
+  .stations-list li{border-bottom:1px solid var(--line)}
+  .stations-list li:nth-child(3){border-right:0}
+  .stations-list li:nth-child(n+4){border-bottom:0}
 }
 @media (max-width:720px){
   .wrap{width:min(var(--wrap),100% - 36px)}
@@ -252,40 +220,41 @@ button{font:inherit;color:inherit}
   .brand em{display:none}
   .nav-links{gap:16px}
   .nav-links a:not(.nav-cta){display:none}
-  .hero{padding-top:46px}
-  .hero-top{margin-bottom:32px;font-size:9px;letter-spacing:.1em}
-  .hero-top .r{display:none}
-  .hero .lede{margin-top:24px;line-height:1.8}
+  .hero{padding-top:48px}
+  .kicker{font-size:9px;letter-spacing:.11em}
+  .hero h1{margin-top:24px;line-height:1.2}
+  .hero .sub{margin-top:20px;font-size:15px}
   .cta-row{margin-top:28px}
-  .btn{height:52px;padding:0 18px;font-size:15px}
-  .hero-note{font-size:9.5px;letter-spacing:.04em}
-  .stage-wrap{margin-top:36px;margin-bottom:-68px}
+  .btn{height:54px;padding:0 19px;font-size:15px}
+  .hero-note{font-size:9.5px;letter-spacing:.03em}
+  .hero-note .d2{display:none}
+  .stage-wrap{margin-top:34px;margin-bottom:-64px}
   .crop{display:none}
-  .stage-bar{height:32px;font-size:8.5px;letter-spacing:.06em;padding:0 10px}
+  .stage-bar{height:31px;font-size:8.5px;letter-spacing:.06em;padding:0 10px}
   .stage-bar .r{display:none}
-  .tools{padding:136px 0 72px}
-  .tools-grid{grid-template-columns:1fr}
-  .tool{min-height:0;padding:22px 20px 24px}
-  .tool h3{margin-top:20px;font-size:21px}
-  .sec-head{margin-bottom:30px}
-  .showcase{padding:68px 0 74px}
-  .spec-list{margin-top:22px}
-  .shot{padding:5px;box-shadow:7px 7px 0 var(--gold)}
-  .shot-meta{margin-top:18px;font-size:8.5px}
-  .download{padding:74px 0 80px}
+  .stations{padding:120px 0 34px}
+  .stations-list{grid-template-columns:repeat(2,1fr)}
+  .stations-list li{padding:15px 16px;border-bottom:1px solid var(--line)}
+  .stations-list li:nth-child(3){border-right:1px solid var(--line)}
+  .stations-list li:nth-child(2n){border-right:0}
+  .stations-list li:nth-child(n+4){border-bottom:1px solid var(--line)}
+  .stations-list li:nth-child(n+5){border-bottom:0}
+  .download{padding:30px 0 80px}
+  .sec-head{margin-bottom:26px}
+  .sec-meta{display:none}
   .card-mac{box-shadow:6px 6px 0 var(--ink)}
   .card-body{padding:22px 18px 22px}
-  .card-strip{padding:10px 16px}
+  .card-strip{padding:10px 16px;font-size:9px;letter-spacing:.1em}
   .card-hd h3{font-size:20px}
   .card-hd img{width:48px;height:48px;border-radius:10px}
   .btn-dl{height:60px;font-size:17px;padding:0 18px}
-  .card-win{padding:22px 20px 24px;min-height:330px}
+  .card-win{padding:22px 20px 24px;min-height:320px}
   .card-win h3{margin-top:28px}
   .win-disabled div{height:50px}
-  .foot-main{padding:26px 0 20px}
+  .foot-main{padding:24px 0 18px}
 }
 @media (max-width:380px){
-  .hero h1{font-size:56px}
+  .hero h1{font-size:34px}
   .btn{width:100%;justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){
@@ -315,7 +284,6 @@ button{font:inherit;color:inherit}
 
 <main id="top">
 
-  <!-- HERO -->
   <section class="hero">
     <div class="hero-bg" aria-hidden="true">
       <svg class="hud" viewBox="0 0 760 760" fill="none">
@@ -325,137 +293,60 @@ button{font:inherit;color:inherit}
         <circle cx="380" cy="380" r="132" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
         <path d="M380 10v76M380 674v76M10 380h76M674 380h76" stroke="rgba(245,197,24,.34)" stroke-width="1"/>
         <path d="M380 24v38M380 698v38M24 380h38M698 380h38" stroke="rgba(255,255,255,.26)" stroke-width="1"/>
-        <g stroke="rgba(255,255,255,.18)" stroke-width="1">
-          <path d="M380 132v18M380 610v18M132 380h18M610 380h18"/>
-        </g>
         <path d="M380 166l14 186-14 32-14-32 14-186z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
         <path d="M594 380l-186 14-32-14 32-14 186 14z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
       </svg>
     </div>
     <div class="wrap">
-      <div class="hero-top">
-        <span class="l"><i class="sq"></i>Swiss Avionics Edition</span>
-        <span class="r">macOS · Apple Silicon · v1.0.0</span>
-      </div>
-      <h1>图片试车台<span class="mark" aria-hidden="true"></span></h1>
-      <p class="lede"><b>JetPhotos 投稿前的本地审图工具箱。</b>六个检查位，一块屏幕——把曝光、地平线、灰尘和居中一次看全。</p>
+      <div class="kicker">图片试车台 · macOS · Apple Silicon</div>
+      <h1>
+        <span class="ln">把 JetPhotos <span class="nb">官方审图工具，</span></span>
+        <mark>放在本地。</mark>
+      </h1>
+      <p class="sub">告别网络不稳定的困扰</p>
       <div class="cta-row">
         <a class="btn btn-gold" href="#download">下载 macOS 版 <span class="k">133 MB ↓</span></a>
-        <a class="btn btn-line" href="#tools">查看六个检查位</a>
       </div>
-      <p class="hero-note">仅支持 Apple Silicon（M 系列）· macOS 11 及以上 · Windows 版待开放</p>
+      <p class="hero-note"><span>仅支持 Apple Silicon（M 系列）</span><i>·</i><span>macOS 11 及以上</span><i class="d2">·</i><span>Windows 版待开放</span></p>
 
       <div class="stage-wrap reveal">
         <i class="crop tl" aria-hidden="true"></i><i class="crop tr" aria-hidden="true"></i>
         <i class="crop bl" aria-hidden="true"></i><i class="crop br" aria-hidden="true"></i>
-        <figure class="stage" style="margin:0">
+        <figure class="stage">
           <div class="stage-bar">
-            <span class="l"><i class="dot"></i><b>FIG. 01</b> — PREFLIGHT / 投稿预检</span>
-            <span class="r">LIVE PREVIEW · 1440 × 900</span>
+            <span class="l"><i class="dot"></i>图片试车台 · 投稿预检</span>
+            <span class="r">MACOS · LOCAL</span>
           </div>
-          <img src="assets/app-preflight.jpg" width="2400" height="1500" alt="图片试车台 瑞士航电主题：右侧显示投稿预检结果，左侧为待检照片画布" fetchpriority="high">
+          <img src="assets/app-preflight.jpg" width="2400" height="1500" alt="图片试车台 macOS 版界面" fetchpriority="high">
         </figure>
       </div>
     </div>
   </section>
 
-  <!-- TOOLS -->
-  <section class="tools" id="tools">
+  <section class="stations" id="tools" aria-label="检查位">
     <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <div class="eyebrow">01 / Stations 01–06</div>
-          <h2>六个检查位，<br>一张一张过。</h2>
-        </div>
-        <p>按数字键 1–6 切换。主体识别、灰尘扫描与画质体检都在本机完成，不上传你的照片。</p>
-      </div>
-
-      <div class="tools-grid">
-        <article class="tool reveal">
-          <div class="tool-hd">
-            <span class="num">01</span><span class="en">Preflight</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 7-7"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
-          </div>
-          <h3>投稿预检</h3>
-          <p>格式、体积、分辨率、长宽比、曝光与对比度、灰尘与细节，一屏给出通过 / 注意 / 不过。</p>
-        </article>
-        <article class="tool reveal" data-d="1">
-          <div class="tool-hd">
-            <span class="num">02</span><span class="en">Dust</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/><circle cx="9.2" cy="9.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="13.2" cy="12.2" r=".9" fill="currentColor" stroke="none"/></svg>
-          </div>
-          <h3>灰尘检查</h3>
-          <p>1:1 官方 Q16 均衡，叠加 AI 天空脏点扫描；自动标出疑似灰尘并编号，配合放大镜逐个确认。</p>
-        </article>
-        <article class="tool reveal" data-d="2">
-          <div class="tool-hd">
-            <span class="num">03</span><span class="en">Histogram</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 19v-5"/><path d="M10 19V9"/><path d="M14 19V6"/><path d="M18 19v-8"/></svg>
-          </div>
-          <h3>亮度直方图</h3>
-          <p>看清曝光分布与高光、阴影溢出；可调取官方亮度直方图，与本工具结果并排对照。</p>
-        </article>
-        <article class="tool reveal">
-          <div class="tool-hd">
-            <span class="num">04</span><span class="en">RGB</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.5"/><circle cx="8.6" cy="14.5" r="4.5"/><circle cx="15.4" cy="14.5" r="4.5"/></svg>
-          </div>
-          <h3>RGB 三通道</h3>
-          <p>红、绿、蓝三通道直方图叠加查看，排查偏色和单通道溢出，同样支持官方图对照。</p>
-        </article>
-        <article class="tool reveal" data-d="1">
-          <div class="tool-hd">
-            <span class="num">05</span><span class="en">Horizon</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path d="M12 5v14"/><path d="M7 9l-2 3 2 3"/><path d="M17 9l2 3-2 3"/></svg>
-          </div>
-          <h3>地平线检查</h3>
-          <p>在画面里拉取两条以上竖直线，透视解算水平倾角，带 3× 放大镜与旋转预览。</p>
-        </article>
-        <article class="tool reveal" data-d="2">
-          <div class="tool-hd">
-            <span class="num">06</span><span class="en">Center</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 5v2.5M12 16.5V19M4 12h2.5M17.5 12H20"/></svg>
-          </div>
-          <h3>居中检查</h3>
-          <p>AI 自动框选机身，算出上下与左右居中差值；四个极值点可手动拖动微调。</p>
-        </article>
+      <div class="stations-bar reveal">
+        <div class="lab">检查位</div>
+        <ol class="stations-list">
+          <li><i>01</i><b>预检</b></li>
+          <li><i>02</i><b>灰尘</b></li>
+          <li><i>03</i><b>亮度直方图</b></li>
+          <li><i>04</i><b>RGB 三通道</b></li>
+          <li><i>05</i><b>地平线</b></li>
+          <li><i>06</i><b>居中</b></li>
+        </ol>
       </div>
     </div>
   </section>
 
-  <!-- SHOWCASE -->
-  <section class="showcase">
-    <div class="wrap">
-      <div class="show-grid">
-        <div class="show-copy reveal">
-          <div class="eyebrow light">02 / Inside Dust Station</div>
-          <h2>把灰尘，<br>放大给眼睛看。</h2>
-          <p>上站前，先用官方的观看方式看一遍。Q16 均衡把天空的脏点拉出来，剩下的交给 AI 和你的眼睛。</p>
-          <ul class="spec-list">
-            <li><i>01</i><span><b>1:1 官方 Q16 均衡</b> <span>· 对齐上站后的真实观感</span></span></li>
-            <li><i>02</i><span><b>AI 天空脏点扫描</b> <span>· 自动标出疑似灰尘并编号</span></span></li>
-            <li><i>03</i><span><b>3.5× 放大镜 + 人工纠错</b> <span>· 逐点确认，可导出复核</span></span></li>
-          </ul>
-        </div>
-        <div class="reveal" data-d="1">
-          <figure class="shot" style="margin:0">
-            <img src="assets/app-dust.jpg" width="2200" height="1375" loading="lazy" alt="图片试车台 灰尘检查界面：Q16 均衡后的照片画面与自动标记的疑似灰尘点">
-          </figure>
-          <div class="shot-meta"><span><b>FIG. 02</b> — DUST / 灰尘检查</span><span>Q16 · AI SPOT SCAN · 3.5×</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- DOWNLOAD -->
   <section class="download" id="download">
     <div class="wrap">
       <div class="sec-head reveal">
         <div>
-          <div class="eyebrow">03 / Download</div>
-          <h2>下载安装</h2>
+          <div class="eyebrow">Download</div>
+          <h2>下载</h2>
         </div>
-        <p>打开 DMG，把「图片试车台」拖进「应用程序」即可使用。首次打开若被系统拦截，按下方步骤放行。</p>
+        <div class="sec-meta">V1.0.0 · macOS ARM64<br>133 MB · DMG</div>
       </div>
 
       <div class="dl-grid">
@@ -507,7 +398,7 @@ button{font:inherit;color:inherit}
           </div>
         </article>
 
-        <article class="card card-win reveal" data-d="1" id="windows">
+        <article class="card card-win reveal" id="windows">
           <div class="win-top"><span>Windows Build</span><span class="win-status">待开放</span></div>
           <div>
             <h3>Windows 版</h3>
@@ -528,13 +419,11 @@ button{font:inherit;color:inherit}
 <footer class="foot">
   <div class="wrap">
     <div class="foot-main">
-      <div>
-        <div class="foot-brand">
-          <img src="assets/icon-64.png" alt="" width="26" height="26">
-          <b>图片试车台</b><span>v1.0.0</span>
-        </div>
-        <p style="margin-top:12px">JetPhotos 投稿前的本地自检桌面工具箱。非 JetPhotos 官方工具；图片默认在本机处理，官方直方图获取与上传功能需联网访问对应网站。</p>
+      <div class="foot-brand">
+        <img src="assets/icon-64.png" alt="" width="26" height="26">
+        <b>图片试车台</b><span>v1.0.0</span>
       </div>
+      <p class="foot-note">非 JetPhotos 官方工具 · 图片默认在本机处理</p>
       <div class="foot-links">
         <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
         <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">反馈 ↗</a>
@@ -543,7 +432,7 @@ button{font:inherit;color:inherit}
     </div>
     <div class="foot-base">
       <span>© 2026 VicLee</span>
-      <span>Swiss Avionics Theme · macOS ARM64 · Local-first</span>
+      <span>macOS ARM64 · Local-first</span>
     </div>
   </div>
 </footer>
@@ -551,7 +440,6 @@ button{font:inherit;color:inherit}
 <script>
 (function(){
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* reveal on scroll */
   var items = document.querySelectorAll('.reveal');
   if(!('IntersectionObserver' in window) || reduce){
     items.forEach(function(el){ el.classList.add('in'); });
@@ -560,10 +448,9 @@ button{font:inherit;color:inherit}
       entries.forEach(function(en){
         if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+    },{rootMargin:'0px 0px -6% 0px',threshold:.06});
     items.forEach(function(el){ io.observe(el); });
   }
-  /* copy buttons */
   function copyText(text){
     if(navigator.clipboard && window.isSecureContext){ return navigator.clipboard.writeText(text); }
     return new Promise(function(resolve, reject){

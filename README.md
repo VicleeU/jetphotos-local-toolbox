@@ -1,6 +1,8 @@
 # 图片试车台 · 下载页
 
-JetPhotos 投稿前的本地审图工具箱（macOS / Apple Silicon）。
+把 JetPhotos 官方审图工具，放在本地。告别网络不稳定的困扰。
+
+仅支持 macOS / Apple Silicon。
 
 - 下载页：https://vicleeu.github.io/jetphotos-local-toolbox/
 - 最新版本：v1.0.0
