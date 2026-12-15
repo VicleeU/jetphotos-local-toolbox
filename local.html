@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把 JetPhotos 官方审图工具，放在本地 — 图片试车台</title>
+<meta name="description" content="把 JetPhotos 官方审图工具，放在本地。告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）。">
+<meta name="theme-color" content="#181b1f">
+<link rel="icon" type="image/png" href="assets/icon-64.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="canonical" href="https://vicleeu.github.io/jetphotos-local-toolbox/local.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="图片试车台">
+<meta property="og:title" content="把 JetPhotos 官方审图工具，放在本地">
+<meta property="og:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）。">
+<meta property="og:url" content="https://vicleeu.github.io/jetphotos-local-toolbox/local.html">
+<meta property="og:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og-local.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="把 JetPhotos 官方审图工具，放在本地">
+<meta name="twitter:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）。">
+<meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og-local.jpg">
+<script>document.documentElement.classList.add('js');</script>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --char:#181b1f;
+  --ink:#161a1f;
+  --ink-2:#4a535d;
+  --ink-3:#5f6a75;
+  --bg:#e4e7ec;
+  --paper:#f5f7fa;
+  --line:rgba(22,26,31,.16);
+  --line-strong:rgba(22,26,31,.34);
+  --gold:#f5c518;
+  --gold-2:#ffd84a;
+  --sans:"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --wrap:1240px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+img,svg{display:block}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--gold);color:var(--ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{width:min(var(--wrap),100% - 48px);margin-inline:auto}
+
+/* top nav */
+.top{position:sticky;top:0;z-index:50;background:rgba(24,27,31,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top .wrap{height:66px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;min-width:0}
+.brand img{width:30px;height:30px;border-radius:6px;flex:none}
+.brand b{font-size:15.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.brand em{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:rgba(255,255,255,.44);border-left:1px solid rgba(255,255,255,.2);padding-left:11px;white-space:nowrap}
+.nav-links{display:flex;align-items:center;gap:28px}
+.nav-links a{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.66);transition:color .2s var(--ease);white-space:nowrap}
+.nav-links a:hover{color:var(--gold)}
+.nav-links a.nav-cta{background:var(--gold);color:var(--ink);font-family:var(--sans);font-weight:800;font-size:13px;letter-spacing:.02em;padding:8px 16px;transition:background .2s var(--ease)}
+.nav-links a.nav-cta:hover{background:var(--gold-2)}
+
+/* hero */
+.hero{position:relative;background:var(--char);color:#fff;padding:88px 0 108px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;pointer-events:none}
+.hero-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.085) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 52%,transparent 92%)}
+.hud{position:absolute;right:-160px;top:-180px;width:820px;height:820px;opacity:.9;animation:hud-spin 160s linear infinite}
+@keyframes hud-spin{to{transform:rotate(360deg)}}
+.hero .wrap{position:relative;z-index:2}
+.kicker{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);text-transform:uppercase}
+.kicker::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
+.hero h1{margin:32px 0 0;font-size:clamp(37px,5.6vw,84px);line-height:1.16;letter-spacing:-.025em;font-weight:900;color:#fff;max-width:1080px}
+.hero h1 .ln{display:block}
+.hero h1 .nb{white-space:nowrap}
+.hero h1 mark{display:inline-block;background:var(--gold);color:var(--ink);padding:0 .12em .05em;margin-top:.1em;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
+.hero .sub{display:flex;align-items:center;gap:13px;margin:28px 0 0;font-size:clamp(15px,1.6vw,19px);line-height:1.7;font-weight:500;letter-spacing:.04em;color:rgba(255,255,255,.76)}
+.hero .sub::before{content:"";width:26px;height:2px;background:var(--gold);flex:none}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:16px;height:58px;padding:0 24px;border:1px solid transparent;border-radius:2px;font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),color .18s var(--ease)}
+.btn .k{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;opacity:.62}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn-gold:hover{background:var(--gold-2);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.16)}
+.btn-gold:active{transform:translateY(0)}
+.btn-line{border-color:rgba(255,255,255,.28);color:#fff;background:transparent}
+.btn-line:hover{border-color:var(--gold);color:var(--gold)}
+.hero-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:18px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;color:rgba(255,255,255,.44);line-height:1.7}
+.hero-note span{white-space:nowrap}
+.hero-note i{font-style:normal;opacity:.6}
+
+/* points */
+.points{position:relative;background-color:var(--bg);background-image:radial-gradient(rgba(22,26,31,.1) 1px,transparent 1.2px);background-size:18px 18px;padding:74px 0 104px}
+.points-list{border-top:1px solid var(--line-strong);background:rgba(245,247,250,.82)}
+.point{display:grid;grid-template-columns:132px 250px 1fr;gap:24px;align-items:baseline;padding:27px 26px 28px;border-bottom:1px solid var(--line-strong);border-left:1px solid var(--line-strong);border-right:1px solid var(--line-strong);transition:background .22s var(--ease),color .22s var(--ease)}
+.point .n{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3);border:0}
+.point .n::before{content:"";width:8px;height:8px;background:var(--gold);border:1px solid var(--ink);flex:none}
+.point h2{font-size:20px;line-height:1.3;font-weight:800;letter-spacing:-.01em;margin:0}
+.point p{margin:0;font-size:14.5px;line-height:1.85;color:var(--ink-2)}
+.point:hover{background:var(--char);color:#fff}
+.point:hover .n{color:var(--gold)}
+.point:hover .n::before{border-color:var(--gold)}
+.point:hover p{color:rgba(255,255,255,.68)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px}
+.next .meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase}
+.next a{display:inline-flex;align-items:center;gap:14px;height:52px;padding:0 20px;background:var(--ink);color:#fff;border:1px solid var(--ink);font-size:15px;font-weight:800;transition:background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease)}
+.next a em{font-style:normal;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--gold)}
+.next a:hover{background:var(--gold);color:var(--ink);transform:translateY(-2px)}
+.next a:hover em{color:var(--ink)}
+
+/* footer */
+.foot{background:var(--ink);color:rgba(255,255,255,.6);border-top:6px solid var(--gold)}
+.foot-main{display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;padding:28px 0 22px}
+.foot-brand{display:flex;align-items:center;gap:10px;color:#fff}
+.foot-brand img{width:26px;height:26px;border-radius:5px}
+.foot-brand b{font-size:14.5px;font-weight:800}
+.foot-brand span{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-left:4px}
+.foot-note{margin:0;font-size:12px;line-height:1.7;color:rgba(255,255,255,.46)}
+.foot-links{display:flex;gap:24px}
+.foot-links a{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:color .2s var(--ease)}
+.foot-links a:hover{color:var(--gold)}
+.foot-base{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 0 20px;border-top:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:rgba(255,255,255,.32);text-transform:uppercase}
+
+@media (max-width:940px){
+  .point{grid-template-columns:100px 200px 1fr;gap:18px;padding:24px 20px}
+}
+@media (max-width:720px){
+  .wrap{width:min(var(--wrap),100% - 36px)}
+  .top .wrap{height:58px}
+  .brand em{display:none}
+  .nav-links{gap:16px}
+  .nav-links a:not(.nav-cta){display:none}
+  .hero{padding:54px 0 66px}
+  .kicker{font-size:9px;letter-spacing:.11em}
+  .hero h1{margin-top:24px;line-height:1.2}
+  .hero .sub{margin-top:20px;font-size:15px}
+  .cta-row{margin-top:28px}
+  .btn{height:54px;padding:0 19px;font-size:15px}
+  .hero-note{font-size:9.5px;letter-spacing:.03em}
+  .hero-note .d2{display:none}
+  .points{padding:44px 0 70px}
+  .point{grid-template-columns:1fr;gap:8px;padding:20px 18px 22px}
+  .point h2{font-size:19px;margin-top:4px}
+  .point p{font-size:14px}
+  .next{margin-top:24px}
+  .next a{width:100%;justify-content:space-between}
+  .foot-main{padding:24px 0 18px}
+}
+@media (max-width:380px){
+  .hero h1{font-size:34px}
+  .btn{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="图片试车台 首页">
+      <img src="assets/icon-180.png" alt="">
+      <b>图片试车台</b>
+      <em>JETPHOTOS LOCAL TOOLBOX</em>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="index.html#download">下载</a>
+      <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="nav-cta" href="index.html#download">下载 macOS 版</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <svg class="hud" viewBox="0 0 760 760" fill="none">
+        <circle cx="380" cy="380" r="356" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+        <circle cx="380" cy="380" r="290" stroke="rgba(255,255,255,.055)" stroke-width="1"/>
+        <circle cx="380" cy="380" r="214" stroke="rgba(245,197,24,.16)" stroke-width="1" stroke-dasharray="3 9"/>
+        <circle cx="380" cy="380" r="132" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+        <path d="M380 10v76M380 674v76M10 380h76M674 380h76" stroke="rgba(245,197,24,.34)" stroke-width="1"/>
+        <path d="M380 24v38M380 698v38M24 380h38M698 380h38" stroke="rgba(255,255,255,.26)" stroke-width="1"/>
+        <path d="M380 166l14 186-14 32-14-32 14-186z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+        <path d="M594 380l-186 14-32-14 32-14 186 14z" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="wrap">
+      <div class="kicker">图片试车台 · macOS · Apple Silicon</div>
+      <h1>
+        <span class="ln">把 JetPhotos <span class="nb">官方审图工具，</span></span>
+        <mark>放在本地。</mark>
+      </h1>
+      <p class="sub">告别网络不稳定的困扰</p>
+      <div class="cta-row">
+        <a class="btn btn-gold" href="index.html#download">下载 macOS 版 <span class="k">133 MB ↓</span></a>
+        <a class="btn btn-line" href="index.html">返回首页 <span class="k">←</span></a>
+      </div>
+      <p class="hero-note"><span>仅支持 Apple Silicon（M 系列）</span><i>·</i><span>macOS 11 及以上</span><i class="d2">·</i><span>Windows 版待开放</span></p>
+    </div>
+  </section>
+
+  <section class="points" aria-label="本地审图说明">
+    <div class="wrap">
+      <div class="points-list">
+        <div class="point">
+          <div class="n">01 / Local</div>
+          <h2>本机识别</h2>
+          <p>主体识别、居中与灰尘扫描在本机完成，不上传照片。</p>
+        </div>
+        <div class="point">
+          <div class="n">02 / Tools</div>
+          <h2>六个检查位</h2>
+          <p>预检、灰尘、亮度直方图、RGB 三通道、地平线、居中。</p>
+        </div>
+        <div class="point">
+          <div class="n">03 / Network</div>
+          <h2>联网只做三件事</h2>
+          <p>官方直方图获取、官方对照与网站上传等显式操作，才访问对应网站。</p>
+        </div>
+      </div>
+      <div class="next">
+        <span class="meta">V1.0.0 · macOS ARM64 · 133 MB · 仅支持 Apple Silicon</span>
+        <a href="index.html#download">前往下载 <em>→</em></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-main">
+      <div class="foot-brand">
+        <img src="assets/icon-64.png" alt="" width="26" height="26">
+        <b>图片试车台</b><span>v1.0.0</span>
+      </div>
+      <p class="foot-note">非 JetPhotos 官方工具 · 图片默认在本机处理</p>
+      <div class="foot-links">
+        <a href="index.html">首页</a>
+        <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">反馈 ↗</a>
+        <a href="index.html#download">下载</a>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 VicLee</span>
+      <span>macOS ARM64 · Local-first</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

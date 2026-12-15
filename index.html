@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片试车台 — 把 JetPhotos 官方审图工具，放在本地</title>
-<meta name="description" content="把 JetPhotos 官方审图工具，放在本地。告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
+<title>图片试车台 — JetPhotos 本地审图工具 · macOS</title>
+<meta name="description" content="图片试车台，JetPhotos 本地审图工具。六个检查位，macOS 版（Apple Silicon）免费下载。">
 <meta name="theme-color" content="#181b1f">
 <link rel="icon" type="image/png" href="assets/icon-64.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="canonical" href="https://vicleeu.github.io/jetphotos-local-toolbox/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="图片试车台">
-<meta property="og:title" content="把 JetPhotos 官方审图工具，放在本地">
-<meta property="og:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
+<meta property="og:title" content="图片试车台 · JetPhotos 本地审图工具">
+<meta property="og:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）免费下载。">
 <meta property="og:url" content="https://vicleeu.github.io/jetphotos-local-toolbox/">
 <meta property="og:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="把 JetPhotos 官方审图工具，放在本地">
-<meta name="twitter:description" content="告别网络不稳定的困扰。图片试车台 macOS 版（Apple Silicon）免费下载。">
+<meta name="twitter:title" content="图片试车台 · JetPhotos 本地审图工具">
+<meta name="twitter:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）免费下载。">
 <meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <script>document.documentElement.classList.add('js');</script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -74,18 +75,20 @@ button{font:inherit;color:inherit}
 .hero .wrap{position:relative;z-index:2}
 .kicker{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);text-transform:uppercase}
 .kicker::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
-.hero h1{margin:30px 0 0;font-size:clamp(37px,5.5vw,82px);line-height:1.16;letter-spacing:-.025em;font-weight:900;color:#fff;max-width:1080px}
-.hero h1 .ln{display:block}
-.hero h1 .nb{white-space:nowrap}
-.hero h1 mark{display:inline-block;background:var(--gold);color:var(--ink);padding:0 .12em .05em;margin-top:.1em;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
-.hero .sub{display:flex;align-items:center;gap:13px;margin:26px 0 0;font-size:clamp(15px,1.5vw,18px);line-height:1.7;font-weight:500;letter-spacing:.04em;color:rgba(255,255,255,.74)}
-.hero .sub::before{content:"";width:26px;height:2px;background:var(--gold);flex:none}
+.hero h1{margin:30px 0 0;font-weight:900;color:#fff}
+.hero .name{display:flex;align-items:flex-end;font-size:clamp(64px,10.6vw,152px);line-height:.95;letter-spacing:-.032em;white-space:nowrap}
+.hero .name i{display:block;width:.15em;height:.15em;background:var(--gold);margin:0 0 .07em .07em;flex:none}
+.hero .desc{display:flex;align-items:center;gap:15px;margin-top:24px;font-size:clamp(21px,3vw,42px);line-height:1.25;letter-spacing:-.012em;font-weight:800;color:rgba(255,255,255,.9);white-space:nowrap}
+.hero .desc::before{content:"";width:34px;height:3px;background:var(--gold);flex:none}
 .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:36px}
 .btn{display:inline-flex;align-items:center;gap:16px;height:58px;padding:0 24px;border:1px solid transparent;border-radius:2px;font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),color .18s var(--ease)}
 .btn .k{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;opacity:.62}
 .btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .btn-gold:hover{background:var(--gold-2);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.16)}
 .btn-gold:active{transform:translateY(0)}
+.btn-line{border-color:rgba(255,255,255,.28);color:#fff;background:transparent}
+.btn-line:hover{border-color:var(--gold);color:var(--gold)}
+.btn-line .k{opacity:.7}
 .hero-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:17px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;color:rgba(255,255,255,.44);line-height:1.7}
 .hero-note span{white-space:nowrap}
 .hero-note i{font-style:normal;opacity:.6}
@@ -222,8 +225,10 @@ button{font:inherit;color:inherit}
   .nav-links a:not(.nav-cta){display:none}
   .hero{padding-top:48px}
   .kicker{font-size:9px;letter-spacing:.11em}
-  .hero h1{margin-top:24px;line-height:1.2}
-  .hero .sub{margin-top:20px;font-size:15px}
+  .hero h1{margin-top:24px}
+  .hero .name{font-size:clamp(48px,15vw,64px)}
+  .hero .desc{gap:10px;margin-top:18px;font-size:clamp(19px,5.6vw,24px)}
+  .hero .desc::before{width:22px;height:2px}
   .cta-row{margin-top:28px}
   .btn{height:54px;padding:0 19px;font-size:15px}
   .hero-note{font-size:9.5px;letter-spacing:.03em}
@@ -254,7 +259,7 @@ button{font:inherit;color:inherit}
   .foot-main{padding:24px 0 18px}
 }
 @media (max-width:380px){
-  .hero h1{font-size:34px}
+  .hero .name{font-size:46px}
   .btn{width:100%;justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){
@@ -298,14 +303,14 @@ button{font:inherit;color:inherit}
       </svg>
     </div>
     <div class="wrap">
-      <div class="kicker">图片试车台 · macOS · Apple Silicon</div>
+      <div class="kicker">Swiss Avionics · macOS · Apple Silicon</div>
       <h1>
-        <span class="ln">把 JetPhotos <span class="nb">官方审图工具，</span></span>
-        <mark>放在本地。</mark>
+        <span class="name">图片试车台<i aria-hidden="true"></i></span>
+        <span class="desc">JetPhotos 本地审图工具</span>
       </h1>
-      <p class="sub">告别网络不稳定的困扰</p>
       <div class="cta-row">
         <a class="btn btn-gold" href="#download">下载 macOS 版 <span class="k">133 MB ↓</span></a>
+        <a class="btn btn-line" href="local.html">本地审图说明 <span class="k">→</span></a>
       </div>
       <p class="hero-note"><span>仅支持 Apple Silicon（M 系列）</span><i>·</i><span>macOS 11 及以上</span><i class="d2">·</i><span>Windows 版待开放</span></p>
 
@@ -425,6 +430,7 @@ button{font:inherit;color:inherit}
       </div>
       <p class="foot-note">非 JetPhotos 官方工具 · 图片默认在本机处理</p>
       <div class="foot-links">
+        <a href="local.html">本地审图</a>
         <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
         <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">反馈 ↗</a>
         <a href="#download">下载</a>
