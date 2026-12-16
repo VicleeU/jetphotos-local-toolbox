@@ -1,7 +1,7 @@
 {
   "name": "jetphotos-local-toolbox",
   "productName": "图片试车台",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "JetPhotos 投稿前本地自检桌面工具箱（支持 Lightroom 导出联动）",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -21,7 +21,8 @@
   },
   "devDependencies": {
     "electron": "^35.0.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "resedit": "^3.1.1"
   },
   "build": {
     "appId": "com.jetphotos.local-toolbox",

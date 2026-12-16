@@ -90,6 +90,12 @@ THIRD-PARTY COMPONENTS AND DATA
        (Apache-2.0): https://github.com/PaddlePaddle/PaddleOCR
        Exported to ONNX and used for local aircraft registration recognition.
 
+12. resedit (MIT License)
+    https://github.com/jet2jet/resedit-js
+    Build-time only (devDependency): embeds build/icon.ico and Windows
+    VersionInfo into the packaged Windows executable in scripts/after-pack.js.
+    Not bundled into the application runtime.
+
    Third-party components, models and data listed above remain under their own
    licenses; nothing in this project's AGPL-3.0-only license overrides them.
 

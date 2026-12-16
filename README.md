@@ -4,7 +4,7 @@
 > Put the JetPhotos pre-submission review tools on your own machine — no more flaky network.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases)
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
@@ -13,7 +13,7 @@
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **安装包**：[GitHub Release v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ / Apple Silicon（M 系列）DMG 约 133 MB；Windows 10 / 11（x64）安装版 Setup 约 171 MB
+- **安装包**：macOS 11+ / Apple Silicon（M 系列）DMG 约 133 MB — [Release v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)；Windows 10 / 11（x64）安装版 Setup 约 171 MB（v1.0.1）— [Release v1.0.1](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.1)
 - **问题反馈**：[GitHub Issues](https://github.com/VicleeU/jetphotos-local-toolbox/issues)
 
 ### 安装 · macOS（Apple Silicon）
@@ -31,12 +31,14 @@ SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`
 
 ### 安装 · Windows（10 / 11，x64）
 
-双击 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
+双击 `jetphotos-local-toolbox-1.0.1-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
 
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
-安装包：`jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`（171 MB）
-SHA-256：`30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`
+安装包：`jetphotos-local-toolbox-1.0.1-Setup-win-x64.exe`（171 MB）
+SHA-256：`03aeb4f39462350818a91392099cf8eb4610b0c12f9032b850ab010a96f1ed4c`
+
+Windows v1.0.1 更新：安装包 / 主程序嵌入自定义图标与版本资源（`icon.ico` + VersionInfo，保留 INTEGRITY 校验资源）；应用界面与设置页版本号读取 `package.json` 显示 `v1.0.1`。macOS 版仍为 v1.0.0。
 
 > GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（171 MB），macOS DMG 保持 GitHub Release 直链。
 
@@ -63,7 +65,7 @@ SHA-256：`30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`
 **JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel.
 
 - **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **Release**: [v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ on Apple Silicon (DMG, ~133 MB) and Windows 10 / 11 x64 (Setup EXE, ~171 MB).
+- **Releases**: macOS [v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) (DMG, ~133 MB); Windows [v1.0.1](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.1) (Setup EXE, ~171 MB).
 - **Stack**: a dependency-free single-file HTML/Canvas core, wrapped in an Electron shell with separate upload and stats windows, plus local AI vision for subject, dust and registration detection — Swift/CoreML on macOS, ONNX Runtime on Windows.
 - **License**: [AGPL-3.0-only](LICENSE).
 - **Disclaimer**: Not affiliated with, endorsed by, or sponsored by JetPhotos. Use at your own risk; the final decision always belongs to JetPhotos reviewers.

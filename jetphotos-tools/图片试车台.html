@@ -2675,7 +2675,7 @@ html[data-theme="clear-daylight"] .mup-rebtn{border-radius:10px}
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.0.0</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
+    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.0.1</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
     <div class="spacer"></div>
     <div class="top-actions">
       <button class="btn" id="btnFit">适应</button>
@@ -3057,7 +3057,7 @@ html[data-theme="clear-daylight"] .mup-rebtn{border-radius:10px}
           </div>
           <div class="mset-about">
             <div class="kv"><span>软件名称</span><b>图片试车台 · JetPhotos 本地审图工具箱</b></div>
-            <div class="kv"><span>当前版本</span><b id="stVer">v1.0.0</b></div>
+            <div class="kv"><span>当前版本</span><b id="stVer">v1.0.1</b></div>
             <div class="kv"><span>AI 识别引擎</span><b>主体识别 · 脏点排查（CoreML / Vision）</b></div>
             <div class="kv"><span>运行环境</span><b id="stEnv">—</b></div>
             <div class="mset-foot">所有预检、直方图统计、1:1 官方均衡除尘与 CMOS 脏点识别均在本地离线完成；仅在主动点击「获取官方除尘图 / 官方直方图」时，才通过中转服务生成临时公网直链供 JetPhotos 官方接口校验。</div>
@@ -3177,7 +3177,9 @@ var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'
 var stage = $('#stage'), view = $('#view'), vctx = view.getContext('2d');
 var VW = 1, VH = 1, DPR = 1;
 
-var APP_VERSION = 'v1.0.0';
+var APP_VERSION = (window.__jpDesktop && window.__jpDesktop.version) ? ('v' + window.__jpDesktop.version) : 'v1.0.1';
+if ($('#brandVer')) $('#brandVer').textContent = APP_VERSION;
+if ($('#stVer')) $('#stVer').textContent = APP_VERSION;
 var S = {
   W:0, H:0, base:null, origBase:null, origW:0, origH:0, name:'',
   cropBottom19:false,

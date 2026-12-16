@@ -120,6 +120,61 @@ exports.default = async function afterPack(context) {
     if (!sharpNode) {
       throw new Error('afterPack(win32) integrity check failed: missing sharp-win32-x64 .node binding');
     }
+
+    // Embed custom app icon.ico + VersionInfo directly into the Windows PE executable (works natively on macOS without Wine!)
+    const exePath = path.join(appOutDir, context.packager.appInfo.productFilename + '.exe');
+    const icoPath = path.resolve(__dirname, '..', 'build', 'icon.ico');
+    if (fs.existsSync(exePath) && fs.existsSync(icoPath)) {
+      const ResEdit = require('resedit');
+      const exe = ResEdit.NtExecutable.from(fs.readFileSync(exePath), { ignoreCert: true });
+      const res = ResEdit.NtExecutableResource.from(exe);
+      const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(icoPath));
+
+      const existingGroups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
+      const targetId = existingGroups.length > 0 ? existingGroups[0].id : 1;
+      const targetLang = existingGroups.length > 0 ? existingGroups[0].lang : 1033;
+      ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
+        res.entries,
+        targetId,
+        targetLang,
+        iconFile.icons.map((item) => item.data)
+      );
+
+      const vis = ResEdit.Resource.VersionInfo.fromEntries(res.entries);
+      if (vis.length > 0) {
+        const vi = vis[0];
+        const verStr = String(context.packager.appInfo.version || '1.0.0');
+        const verParts = verStr.split('.').map((n) => parseInt(n, 10) || 0);
+        while (verParts.length < 4) verParts.push(0);
+        vi.setFileVersion(verParts[0], verParts[1], verParts[2], verParts[3], targetLang);
+        vi.setProductVersion(verParts[0], verParts[1], verParts[2], verParts[3], targetLang);
+        vi.setStringValues(
+          { lang: targetLang, codepage: 1200 },
+          {
+            FileDescription: context.packager.appInfo.productName,
+            ProductName: context.packager.appInfo.productName,
+            InternalName: context.packager.appInfo.productFilename,
+            OriginalFilename: context.packager.appInfo.productFilename + '.exe',
+            CompanyName: '图片试车台'
+          }
+        );
+        vi.outputToResourceEntries(res.entries);
+      }
+
+      res.outputResource(exe);
+      fs.writeFileSync(exePath, Buffer.from(exe.generate()));
+
+      // Verify INTEGRITY resource is preserved and new icon count matches
+      const verifyExe = ResEdit.NtExecutable.from(fs.readFileSync(exePath), { ignoreCert: true });
+      const verifyRes = ResEdit.NtExecutableResource.from(verifyExe);
+      const hasIntegrity = verifyRes.entries.some((e) => String(e.type) === 'INTEGRITY');
+      const vGroups = ResEdit.Resource.IconGroupEntry.fromEntries(verifyRes.entries);
+      if (!hasIntegrity || !vGroups.length || vGroups[0].icons.length !== iconFile.icons.length) {
+        throw new Error(`afterPack(win32) PE icon patch verification failed: integrity=${hasIntegrity}, icons=${vGroups[0] ? vGroups[0].icons.length : 0}`);
+      }
+      console.log(`  • afterPack(win32): embedded ${vGroups[0].icons.length}-size icon.ico & VersionInfo into ${path.basename(exePath)} (INTEGRITY preserved)`);
+    }
+
     console.log(`  • afterPack(win32): pruned ${localesRemoved} locale .pak files, kept win32-x64 ONNX+DirectML+sharp (${sharpNode}), verified all 7 ONNX models`);
   }
 };

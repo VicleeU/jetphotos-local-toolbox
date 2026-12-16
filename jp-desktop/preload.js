@@ -1,10 +1,13 @@
 'use strict';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
+let pkgVersion = '';
+try { pkgVersion = String(require('./package.json').version || ''); } catch {}
 
 contextBridge.exposeInMainWorld('__jpDesktop', {
   isDesktop: true,
   platform: process.platform,
+  version: pkgVersion,
   ready: () => ipcRenderer.send('jp:renderer-ready'),
   setTheme: (themeId) => ipcRenderer.send('jp:set-theme', themeId),
   openExternal: (url) => ipcRenderer.send('jp:open-external', url),

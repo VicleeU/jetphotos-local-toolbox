@@ -564,3 +564,10 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - 关键坑：WorkBuddy 网关对**页面加载后新建的云 SDK 客户端**一律返回 401 `invalid_client`（请求头与原有客户端逐项一致仍 401），只有页面加载时创建的那个实例可写；因此跨站计数必须用首页内已有实例，不能另起 `go.html` 或二次 `createWorkBuddyCloud`。
 - `go.html` 保留为旧中转链接兼容页（`?p=mac|win` → 首页 `?dl=`），不再加载 SDK。
 - 计数口径：`download_events` 两站汇总，均为点击次数、匿名可写不去重。GitHub Pages 受跨域限制无法读取云端计数，卡片下方计数只在 WorkBuddy 托管页展示。
+
+## 21. Windows v1.0.1 更新同步
+
+- 本地 `~/Documents/图片试车台` 变更同步到仓库：`jetphotos-tools/index.html`（含字节一致的 `图片试车台.html`，版本号 `v1.0.1`，桌面端 `window.__jpDesktop.version` 动态显示）、`jp-desktop/preload.js`（暴露 `version`）、`jp-desktop/package.json`（version 1.0.1 + devDependency `resedit ^3.1.1`）、`package-lock.json`、`scripts/after-pack.js`（Windows 打包后用 resedit 写入 `build/icon.ico` 与 VersionInfo，保留 INTEGRITY 资源并校验图标数量）。macOS 包本机未重建，仍为 v1.0.0。
+- 新安装包 `release-win/图片试车台-Setup-1.0.1-win-x64.exe`（179,787,197 bytes，约 171 MB），SHA-256 `03aeb4f39462350818a91392099cf8eb4610b0c12f9032b850ab010a96f1ed4c`；ASCII 资产名 `jetphotos-local-toolbox-1.0.1-Setup-win-x64.exe` + `.sha256` 上传到新 GitHub Release `v1.0.1`（tag v1.0.1，Windows 专用说明；v1.0.0 继续托管 macOS DMG 与旧 Windows 包）。`dl/` 镜像替换为 1.0.1 文件，旧 1.0.0 文件移入废纸篓。
+- `index.html`：Windows 首屏按钮、卡片下载按钮/Release 链接、`DL_TARGETS.win`、托管镜像文件名全部指 v1.0.1；Windows 卡片与下载区/页脚版本 V1.0.1，首屏 kicker 标注 macOS V1.0.0 / Windows V1.0.1；SHA 更新；macOS 仍 v1.0.0。
+- **计数不清零**：`download_events` 存在 WorkBuddy 云数据库，页面重新发布 / 更新代码 / 换 `dl/` 安装包都不会删除表数据；只有人为执行 SQL `DELETE` 才会清零（此前清理的是测试插入的行）。后续同步不发任何清表操作，部署验证也不清空真实计数。
