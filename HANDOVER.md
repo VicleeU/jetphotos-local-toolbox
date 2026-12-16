@@ -571,3 +571,8 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - 新安装包 `release-win/图片试车台-Setup-1.0.1-win-x64.exe`（179,787,197 bytes，约 171 MB），SHA-256 `03aeb4f39462350818a91392099cf8eb4610b0c12f9032b850ab010a96f1ed4c`；ASCII 资产名 `jetphotos-local-toolbox-1.0.1-Setup-win-x64.exe` + `.sha256` 上传到新 GitHub Release `v1.0.1`（tag v1.0.1，Windows 专用说明；v1.0.0 继续托管 macOS DMG 与旧 Windows 包）。`dl/` 镜像替换为 1.0.1 文件，旧 1.0.0 文件移入废纸篓。
 - `index.html`：Windows 首屏按钮、卡片下载按钮/Release 链接、`DL_TARGETS.win`、托管镜像文件名全部指 v1.0.1；Windows 卡片与下载区/页脚版本 V1.0.1，首屏 kicker 标注 macOS V1.0.0 / Windows V1.0.1；SHA 更新；macOS 仍 v1.0.0。
 - **计数不清零**：`download_events` 存在 WorkBuddy 云数据库，页面重新发布 / 更新代码 / 换 `dl/` 安装包都不会删除表数据；只有人为执行 SQL `DELETE` 才会清零（此前清理的是测试插入的行）。后续同步不发任何清表操作，部署验证也不清空真实计数。
+
+## 22. GitHub Pages 隐藏下载计数（仅统计不显示）
+
+- 问题：`.dl-count{display:flex}` 覆盖了 HTML `hidden` 属性的浏览器默认 `display:none`，导致 GitHub Pages（cloud 不启用、不会执行 paintCount）上仍显示「已下载 0 次」。
+- 修复：新增 `.dl-count[hidden]{display:none}`；页面初始计数带 `hidden`，只有托管域云实例读到计数（`paintCount`）后才去除 `hidden`。GitHub Pages 始终隐藏；点击下载仍经 `?sharecode=…&dl=mac|win` 在托管域写入 `download_events` 统计，再由 `DL_TARGETS` 跳 GitHub Release。
