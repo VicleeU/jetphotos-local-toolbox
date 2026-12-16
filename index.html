@@ -516,17 +516,13 @@ button{font:inherit;color:inherit}
 
             <div class="chips">
               <span class="chip gold">Windows 10 / 11（x64）</span>
-              <span class="chip">Setup · Portable</span>
+              <span class="chip">安装版 Setup</span>
               <span class="chip">ONNX 本地推理</span>
             </div>
 
             <div class="win-btns">
               <a class="btn-dl" data-dl="win-setup" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe" rel="noopener">
                 <span>下载安装版 · Setup</span>
-                <span class="r">171 MB <span aria-hidden="true">↓</span></span>
-              </a>
-              <a class="btn-dl ghost" data-dl="win-portable" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe" rel="noopener">
-                <span>下载便携版 · Portable</span>
                 <span class="r">171 MB <span aria-hidden="true">↓</span></span>
               </a>
             </div>
@@ -545,12 +541,10 @@ button{font:inherit;color:inherit}
             <div class="first-open">
               <h4>首次打开 · First Launch</h4>
               <ol>
-                <li><b>安装版</b>：双击 Setup 按向导安装，可从桌面或开始菜单启动。</li>
-                <li><b>便携版</b>：免安装，双击 Portable 即可（每次启动会先自解压，稍慢）。</li>
+                <li>双击 Setup 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式。</li>
                 <li>若弹出 Windows 安全提示（SmartScreen），点 <b>更多信息 → 仍要运行</b>。</li>
                 <li>AI 找主体与脏点识别在本地 ONNX Runtime 运行，首次识别稍慢属正常。</li>
               </ol>
-              <p class="win-foot-note">便携版 SHA-256：c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811</p>
             </div>
           </div>
           <div class="win-pane" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -626,7 +620,7 @@ button{font:inherit;color:inherit}
   if(/(^|\.)workbuddy\.host$/i.test(location.hostname)){
     var sc = new URLSearchParams(location.search).get('sharecode');
     var suffix = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
-    // 托管上传有体积上限，dl/ 只镜像 Windows 安装版 Setup（171 MB）；macOS DMG 与便携版保持 GitHub Release 直链
+    // 托管上传有体积上限，dl/ 只镜像 Windows 安装版 Setup（171 MB）；macOS DMG 保持 GitHub Release 直链
     var mirrors = {
       'win-setup': 'jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
     };

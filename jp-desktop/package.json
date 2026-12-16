@@ -14,7 +14,7 @@
   "scripts": {
     "start": "electron .",
     "build:mac": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dir && codesign --force --deep --sign - 'dist/mac-arm64/图片试车台.app' && npm run install:mac",
-    "build:win": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win nsis portable --x64",
+    "build:win": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win nsis --x64",
     "install:mac": "rm -rf '/Applications/图片试车台.app' '/Applications/JETPHOTOS本地工具箱.app' && ditto 'dist/mac-arm64/图片试车台.app' '/Applications/图片试车台.app'",
     "build:dmg": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dmg",
     "build:dist": "bash scripts/build-dist.sh"
@@ -132,12 +132,6 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "extraResources": [
@@ -191,9 +185,6 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
       "deleteAppDataOnUninstall": false
-    },
-    "portable": {
-      "artifactName": "${productName}-Portable-${version}-win-${arch}.${ext}"
     }
   },
   "dependencies": {

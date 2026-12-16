@@ -510,3 +510,16 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 ### 14.4 变更简史
 
 | 2026-12-16 晚 | **上线 Windows 版**：新增 ONNX 视觉推理与 `models-win/`、Windows 打包；Release 加 Setup/Portable；下载页双平台；同步仓库源码与 NOTICE/README |
+
+---
+
+## 15. 取消 Windows 便携版，仅保留安装版（2026-12-16 晚）
+
+- GitHub Release `v1.0.0` 删除资产 `jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe` 与 `.sha256`；Release 标题/说明改为仅安装版（macOS DMG + Windows Setup）。
+- `jp-desktop/package.json`：`build:win` 改为 `electron-builder --win nsis --x64`；`build.win.target` 移除 `portable`；删除 `build.portable`。
+- `index.html`：Windows 卡片移除便携版按钮、首启第 2 条说明与 `win-foot-note`（便携版 SHA）；chips 改为「安装版 Setup」；相关注释同步。
+- `README.md`：安装/安装包/Release 双语说明/构建说明全部去掉便携版。
+- 本地已构建的便携版 exe（`jp-desktop/dist/`、`release-win/`）未删除，仅不再对外发布；第 14 节为当时记录，以本节为准。
+- tag `v1.0.0` 移至含本变更的提交。
+
+| 2026-12-16 晚 | **取消便携版**：Release 删 Portable 资产；下载页与 package.json 仅保留 Setup 安装版 |

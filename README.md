@@ -13,7 +13,7 @@
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **安装包**：[GitHub Release v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ / Apple Silicon（M 系列）DMG 约 133 MB；Windows 10 / 11（x64）安装版 Setup / 便携版 Portable 各约 171 MB
+- **安装包**：[GitHub Release v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ / Apple Silicon（M 系列）DMG 约 133 MB；Windows 10 / 11（x64）安装版 Setup 约 171 MB
 - **问题反馈**：[GitHub Issues](https://github.com/VicleeU/jetphotos-local-toolbox/issues)
 
 ### 安装 · macOS（Apple Silicon）
@@ -31,19 +31,14 @@ SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`
 
 ### 安装 · Windows（10 / 11，x64）
 
-**安装版（推荐）**：双击 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe` 按向导安装，桌面与开始菜单会生成「图片试车台」快捷方式。
-
-**便携版**：无需安装，双击 `jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe` 即可运行（每次启动会先自解压，稍慢）。
+双击 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
 
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
 安装包：`jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`（171 MB）
 SHA-256：`30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`
 
-安装包：`jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe`（171 MB）
-SHA-256：`c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811`
-
-> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（171 MB），macOS DMG 与 Windows 便携版保持 GitHub Release 直链。
+> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（171 MB），macOS DMG 保持 GitHub Release 直链。
 
 ### 功能
 
@@ -68,7 +63,7 @@ SHA-256：`c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811`
 **JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel.
 
 - **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **Release**: [v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ on Apple Silicon (DMG, ~133 MB) and Windows 10 / 11 x64 (Setup / Portable EXE, ~171 MB each).
+- **Release**: [v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) — macOS 11+ on Apple Silicon (DMG, ~133 MB) and Windows 10 / 11 x64 (Setup EXE, ~171 MB).
 - **Stack**: a dependency-free single-file HTML/Canvas core, wrapped in an Electron shell with separate upload and stats windows, plus local AI vision for subject, dust and registration detection — Swift/CoreML on macOS, ONNX Runtime on Windows.
 - **License**: [AGPL-3.0-only](LICENSE).
 - **Disclaimer**: Not affiliated with, endorsed by, or sponsored by JetPhotos. Use at your own risk; the final decision always belongs to JetPhotos reviewers.
@@ -130,12 +125,12 @@ npm run build:dist    # 生成 dist/jetphotos-local-toolbox-<version>-macOS-arm6
 > 脚本默认使用 npmmirror 的 Electron 镜像；如在其他网络环境，可去掉脚本中的 `ELECTRON_MIRROR` / `ELECTRON_BUILDER_BINARIES_MIRROR`。
 > 当前发布包只做 ad-hoc 签名、未做 Apple 公证：首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」，或执行 `xattr -dr com.apple.quarantine /Applications/图片试车台.app`。
 
-**构建 Windows 安装包（x64，Setup + Portable）：**
+**构建 Windows 安装包（x64，仅安装版）：**
 
 ```bash
 cd jp-desktop
 npm install
-npm run build:win    # 生成 dist/图片试车台-Setup-<version>-win-x64.exe 与 dist/图片试车台-Portable-<version>-win-x64.exe
+npm run build:win    # 生成 dist/图片试车台-Setup-<version>-win-x64.exe
 ```
 
 > Windows 打包依赖 `onnxruntime-node` / `sharp`（原生模块，已配置 `asarUnpack`）与 `models-win/` 下的 ONNX 模型；`scripts/after-pack.js` 会把 Electron 语言包裁剪到 `zh-CN` / `en-US` 以缩小体积。
