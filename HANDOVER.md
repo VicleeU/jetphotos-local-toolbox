@@ -644,3 +644,19 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
   - `/Applications/图片试车台.app`、`release-win/`、`download-site/dl/`、GitHub Release v1.0.4 四资产、`update/latest.json`、下载页 SHA 均以这组最终值为准（上一版 `e5d594fb…` / `deab2937…` 作废）。
 - **托管重发注意**：`download-site/` 全量约 456 MB（含源码/模型/`dl/`），直接上传会 413；本次重发前把 `jp-desktop jp-train jp-relay jetphotos-tools scripts .github` 等非站点目录临时移出后再发布，发布完立即恢复。
 - **已知降级**：新托管页域名与旧云服务 endpoint 不同源，下载计数/反馈面板在托管页上按现有逻辑隐藏（GitHub Pages 仍走托管页 `?dl=` 中转，计数写入依赖云实例，新页暂不可计数）；反馈仍可走 GitHub Issues。
+
+## v1.0.5 发布记录（2026-12-17）
+
+- **更新日志**：1. 优化了部分字体问题；2. 修复了 JP 统计台扫描账号信息失败的问题。
+- **统计台 Cookie 溢出彻底修复**（按《JP统计台-Cookie溢出彻底解决方案》）：
+  - `jp-desktop/jp-stats/index.js`：新增 JetPhotos 持久化白名单（仅 `JPSESSID` / `cf_clearance` / `__cf_bm` 续期 30 天）、垃圾 Cookie 名单（`_gd<时间戳>_33acrossId`、`cw-test*`、`cookietest`、`_ga*` 等，写入即删）、6KB 请求头预算 + 7.5KB 硬上限驱逐、探针识别 nginx 400 为 `cookie-overflow` 并自动清理重载（最多 2 次）、`startOnlineNavigation` 启动前预清理，新增并导出 `clearStatsCookies` / `sanitizeStatsCookies`；不再续期 FR24 session Cookie。
+  - `jp-desktop/jp-stats/engine/jp-stats-engine.js`（由 `~/Documents/jetphotos-stats/jetphotos-stats-public/engine/dashboard.html` 经 `build-dist.py` 重建）：`fetchDoc` 读取 400 响应正文，命中 `Request Header Or Cookie Too Large` 时以 `cookie-overflow` 终止重试；`init()` 给出明确的本地 Cookie 超限提示而非笼统「400」。
+- **字体统一**：`jetphotos-tools/index.html` 内嵌 Meslo LG M（Apache-2.0）子集 `JPMono`（Regular/Bold woff2），64 处数字/等宽字体栈改为 `"JPMono", ui-monospace, ...`，1600×1067 等数字在 macOS / Windows 渲染一致；`NOTICE` 补充 Meslo 署名。
+- **发布渠道收敛**：更新器、下载页与更新清单统一使用唯二发布页 `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` 与 GitHub Pages，移除旧新域名 `jetphotos-toolbox-12989...` / `HYTTAMKB7Z` 引用。
+- **产物**（Electron 45.7.0，macOS / Windows 统一）：
+  - macOS DMG `jetphotos-local-toolbox-1.0.5-macOS-arm64.dmg`（164,379,624 bytes，约 157 MB）SHA-256 `1643217af76d0a2ea7e9f2f6d4f304837efc6481d6b3a4ed4b31005efdf3a386`
+  - Windows Setup `图片试车台-Setup-1.0.5-win-x64.exe`（208,529,959 bytes，约 199 MB）SHA-256 `40258ad12423a824cd8b5d21c2f2eab01890d6b2ae170b803a38655e47212bf0`
+  - GitHub Release `v1.0.5` 四份 ASCII 资产；`release-win/` 与 `download-site/dl/` 已同步；`update/latest.json` 与下载页 SHA / 链接已更新为 1.0.5。
+- **验证**：`npm run test:update` 11 项通过；`./check.sh syntax / copy` 通过；临时 Electron 会话注入 172 个（10,208 字节）垃圾 Cookie 后 `sanitizeStatsCookies` 清除 170 个、保留 `JPSESSID` + `cf_clearance`、请求头降至 53 字节；真实分区副本打开统计台成功加载 JetPhotos 首页（200）并挂载引擎，启动清理 26 个 Cookie 后请求头 2,975 字节、垃圾 Cookie 为 0。
+- **构建提示**：受本机 WorkBuddy 运行时批量删除守卫影响，本次仍用预裁剪语言包的 Electron 45 分发目录（`-c.electronDist=/tmp/electronDist-{mac,win}-45`，仅保留 `zh_CN/en.lproj` 与 `zh-CN/en-US.pak`）构建。
+

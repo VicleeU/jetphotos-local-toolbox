@@ -195,6 +195,34 @@ function getPartitionDir() {
 let statsCookieHookInstalled = false;
 const promotingStatsCookies = new Set();
 
+/* ---------- Cookie 治理：白名单持久化 + 垃圾清理 + 请求头预算 ---------- */
+const STATS_COOKIE_BUDGET_BYTES = 6144;      // 正常预算（nginx 默认 8KB，给其他请求头留 2KB）
+const STATS_COOKIE_HARD_LIMIT_BYTES = 7680;   // 极端兜底硬上限
+// 仅这些 Cookie 允许把 session Cookie 续期为 30 天持久；其余 session Cookie 交还 Chromium 自然回收
+const STATS_PERSIST_COOKIE_RE = /^(?:JPSESSID|cf_clearance|__cf_bm)$/i;
+// 广告 / 测试 / 追踪类 Cookie：出现即删，不区分 session 或持久
+const STATS_JUNK_COOKIE_RE = /^(?:_gd\d+_33acrossId|_33across\w*|cw-test\S*|cookietest|test_cookie|_evidon\w*|_ga(?:_\w+)?|_gid|_gcl_au|_fbp|__cfduid)$/i;
+
+function isJetphotosCookieHost(domain) {
+  const h = String(domain || '').replace(/^\./, '').toLowerCase();
+  return h === 'jetphotos.com' || h.endsWith('.jetphotos.com');
+}
+
+function statsCookieUrl(cookie) {
+  const host = String(cookie.domain || '').replace(/^\./, '');
+  const proto = cookie.secure ? 'https://' : 'http://';
+  return proto + host + (cookie.path || '/');
+}
+
+function statsCookieBytes(cookie) {
+  return Buffer.byteLength(String(cookie.name || '') + '=' + String(cookie.value || '') + '; ', 'utf8');
+}
+
+function shouldPersistStatsCookie(cookie) {
+  return !!(cookie && cookie.session && isJetphotosCookieHost(cookie.domain) &&
+    !STATS_JUNK_COOKIE_RE.test(cookie.name) && STATS_PERSIST_COOKIE_RE.test(cookie.name));
+}
+
 function resolveStatsAuthSite(hostname) {
   const host = String(hostname || '').replace(/^\./, '').toLowerCase();
   if (!host) return null;
@@ -209,7 +237,9 @@ function isStatsCookieHost(domain) {
 }
 
 async function promoteStatsSessionCookie(ses, cookie) {
-  if (!ses || !cookie || !cookie.session || !isStatsCookieHost(cookie.domain)) return false;
+  if (!ses || !cookie || !cookie.session) return false;
+  if (!isJetphotosCookieHost(cookie.domain)) return false;
+  if (!shouldPersistStatsCookie(cookie)) return false;   // 双重保险：调用方已过滤
   const key = `${cookie.domain}|${cookie.path || '/'}|${cookie.name}`;
   if (promotingStatsCookies.has(key)) return false;
   promotingStatsCookies.add(key);
@@ -241,14 +271,93 @@ async function promoteStatsSessionCookie(ses, cookie) {
   }
 }
 
+let statsSanitizeChain = Promise.resolve();
+
+/**
+ * 清理统计台 JetPhotos Cookie：
+ *  1) 无条件删除垃圾名单；
+ *  2) 剩余总量超过预算时，按「非白名单优先 → 体积降序」驱逐；
+ *  3) 仍超硬上限时，连白名单一起清（用户需要重新登录，但避免永久 400）。
+ * 串行化调用，避免并发 remove/set 互相踩踏。
+ */
+function sanitizeStatsCookies(ses, opts) {
+  if (!ses) return Promise.resolve({ removed: 0, bytes: 0 });
+  const budget = (opts && typeof opts.budget === 'number') ? opts.budget : STATS_COOKIE_BUDGET_BYTES;
+  const task = async () => {
+    let removed = 0;
+    // 1) 垃圾名单：全域扫描（jetphotos 域）
+    const all = await ses.cookies.get({});
+    for (const c of all) {
+      if (isJetphotosCookieHost(c.domain) && STATS_JUNK_COOKIE_RE.test(c.name)) {
+        try { await ses.cookies.remove(statsCookieUrl(c), c.name); removed++; } catch {}
+      }
+    }
+    // 2) 重新计量
+    const live = (await ses.cookies.get({}))
+      .filter(c => isJetphotosCookieHost(c.domain) && !STATS_JUNK_COOKIE_RE.test(c.name));
+    let total = live.reduce((s, c) => s + statsCookieBytes(c), 0);
+    // 3) 超预算 → 非白名单优先、体积大的先驱逐
+    if (total > budget) {
+      const ranked = live.slice().sort((a, b) => {
+        const pa = STATS_PERSIST_COOKIE_RE.test(a.name) ? 1 : 0;
+        const pb = STATS_PERSIST_COOKIE_RE.test(b.name) ? 1 : 0;
+        return (pa - pb) || (statsCookieBytes(b) - statsCookieBytes(a));
+      });
+      for (const c of ranked) {
+        if (total <= budget) break;
+        if (STATS_PERSIST_COOKIE_RE.test(c.name)) continue;
+        try {
+          await ses.cookies.remove(statsCookieUrl(c), c.name);
+          removed++; total -= statsCookieBytes(c);
+        } catch {}
+      }
+    }
+    // 4) 极端兜底：白名单自身把头上限撑爆（极少见）
+    if (total > STATS_COOKIE_HARD_LIMIT_BYTES) {
+      for (const c of live) {
+        if (!STATS_PERSIST_COOKIE_RE.test(c.name)) continue;
+        try {
+          await ses.cookies.remove(statsCookieUrl(c), c.name);
+          removed++; total -= statsCookieBytes(c);
+        } catch {}
+      }
+    }
+    if (removed) {
+      try { await ses.cookies.flushStore(); } catch {}
+      console.warn('[jp-stats][cookie-guard] cleaned', removed, 'restBytes=', total);
+    }
+    return { removed, bytes: total };
+  };
+  statsSanitizeChain = statsSanitizeChain.then(task, task);
+  return statsSanitizeChain;
+}
+
 function installStatsCookiePersistence(ses) {
   if (statsCookieHookInstalled || !ses) return;
   statsCookieHookInstalled = true;
+  let sweepTimer = null;
+  const scheduleSweep = () => {
+    if (sweepTimer) return;
+    sweepTimer = setTimeout(() => {
+      sweepTimer = null;
+      sanitizeStatsCookies(ses).catch(() => {});
+    }, 600);
+  };
   ses.cookies.on('changed', (_event, cookie, _cause, removed) => {
-    if (removed || !cookie || !cookie.session) return;
-    if (!isStatsCookieHost(cookie.domain)) return;
-    promoteStatsSessionCookie(ses, cookie).catch(() => {});
+    if (removed || !cookie) return;
+    // 垃圾 Cookie 写入即删（不等防抖，避免被同一批请求带出去）
+    if (isJetphotosCookieHost(cookie.domain) && STATS_JUNK_COOKIE_RE.test(cookie.name)) {
+      ses.cookies.remove(statsCookieUrl(cookie), cookie.name).catch(() => {});
+      return;
+    }
+    // 只有白名单 session Cookie 才续期
+    if (shouldPersistStatsCookie(cookie)) {
+      promoteStatsSessionCookie(ses, cookie).catch(() => {});
+    }
+    // 其它未知 Cookie 累积也可能顶破预算 → 防抖巡检
+    scheduleSweep();
   });
+  scheduleSweep(); // 启动时先做一次存量体检
 }
 
 async function persistAllStatsCookies() {
@@ -256,15 +365,27 @@ async function persistAllStatsCookies() {
     const ses = session.fromPartition(STATS_PARTITION);
     const all = await ses.cookies.get({});
     for (const c of all) {
-      if (c && c.session && isStatsCookieHost(c.domain)) {
-        await promoteStatsSessionCookie(ses, c);
-      }
+      if (shouldPersistStatsCookie(c)) await promoteStatsSessionCookie(ses, c);
     }
+    await sanitizeStatsCookies(ses);
     await ses.cookies.flushStore();
     ses.flushStorageData();
   } catch {
     // ignore
   }
+}
+
+async function clearStatsCookies() {
+  const ses = session.fromPartition(STATS_PARTITION);
+  const all = await ses.cookies.get({});
+  for (const c of all) {
+    if (isJetphotosCookieHost(c.domain)) {
+      try { await ses.cookies.remove(statsCookieUrl(c), c.name); } catch {}
+    }
+  }
+  await ses.cookies.flushStore();
+  const res = await sanitizeStatsCookies(ses);
+  return res;
 }
 
 /* ---------- 第二重：macOS 钥匙串（safeStorage）加密凭据保存与自动填充 ---------- */
@@ -1248,6 +1369,9 @@ const READONLY_PROBE_SCRIPT = `(() => {
   var bodyText = (document.body && document.body.innerText ? document.body.innerText : '').slice(0, 1200);
   var combined = title + ' ' + bodyText;
 
+  if (/Request Header Or Cookie Too Large|400 Bad Request/i.test(combined)) {
+    return { status: 'cookie-overflow' };
+  }
   if (/Sorry,\\s*you have been blocked|You are unable to access|Error\\s*1020|Access denied/i.test(combined)) {
     return { status: 'blocked' };
   }
@@ -1634,6 +1758,8 @@ function attachFr24CompanionWindow(childWin, initialUrl) {
   });
 }
 
+let statsOverflowRetries = 0;
+
 async function mountStatsOnPage(win) {
   if (!win || win.isDestroyed()) return;
   const currentUrl = win.webContents.getURL();
@@ -1654,7 +1780,22 @@ async function mountStatsOnPage(win) {
       return;
     }
 
+    if (probe.status === 'cookie-overflow') {
+      if (statsOverflowRetries < 2) {
+        statsOverflowRetries++;
+        win.setTitle(STATS_WINDOW_TITLE + ' · 正在修复 Cookie 溢出');
+        console.warn('[jp-stats] JetPhotos 400 Cookie 溢出，自动清理后重载（第 ' + statsOverflowRetries + ' 次）');
+        await sanitizeStatsCookies(win.webContents.session).catch(() => {});
+        if (!win.isDestroyed()) win.loadURL(STATS_ORIGIN_URL);
+        return;
+      }
+      win.setTitle(STATS_WINDOW_TITLE + ' · Cookie 溢出');
+      win.loadURL(buildErrorHtml('Cookie 请求头超过站点上限，自动清理后仍失败', 'cookie-overflow', getProxyMode(), listSnapshots()));
+      return;
+    }
+
     if (probe.status === 'ready') {
+      statsOverflowRetries = 0;
       await win.webContents.executeJavaScript(DEFAULT_FR24_THEME_SCRIPT, true);
       const engineCode = loadEngineCode();
       await win.webContents.executeJavaScript(engineCode, true);
@@ -1678,15 +1819,17 @@ function focusStatsWindow() {
 
 function startOnlineNavigation(win, ses) {
   if (!win || win.isDestroyed()) return;
-  const bootHtml = buildBootHtml(getProxyMode(), getLastPhotographerId());
-  Promise.all([
-    applyProxyModeIfNeeded(ses, false),
-    win.loadURL(bootHtml)
-  ]).then(() => {
-    if (win && !win.isDestroyed()) {
-      win.loadURL(STATS_ORIGIN_URL);
-    }
-  }).catch(() => {});
+  statsOverflowRetries = 0;
+  sanitizeStatsCookies(ses).catch(() => {}).then(() => {
+    if (!win || win.isDestroyed()) return;
+    const bootHtml = buildBootHtml(getProxyMode(), getLastPhotographerId());
+    return Promise.all([
+      applyProxyModeIfNeeded(ses, false),
+      win.loadURL(bootHtml)
+    ]).then(() => {
+      if (win && !win.isDestroyed()) win.loadURL(STATS_ORIGIN_URL);
+    }).catch(() => {});
+  });
 }
 
 function openStatsWindow() {
@@ -1872,6 +2015,8 @@ module.exports = {
   isStatsWindowOpen,
   setAppTheme,
   persistAllStatsCookies,
+  clearStatsCookies,
+  sanitizeStatsCookies,
   saveCredential,
   loadCredential,
   listSavedAccounts,

@@ -96,6 +96,14 @@ THIRD-PARTY COMPONENTS AND DATA
     VersionInfo into the packaged Windows executable in scripts/after-pack.js.
     Not bundled into the application runtime.
 
+13. Meslo LG M (Apache-2.0)
+    Copyright 2009, 2010, 2013 André Berg — https://github.com/andreberg/Meslo-Font
+    A Latin/symbol subset (regular + bold, woff2) is embedded in
+    `jetphotos-tools/index.html` as `JPMono` so Windows and macOS render
+    monospace digits and symbols identically. The font is derived from Menlo /
+    DejaVu Sans Mono; see https://www.apache.org/licenses/LICENSE-2.0 for the
+    license text.
+
    Third-party components, models and data listed above remain under their own
    licenses; nothing in this project's AGPL-3.0-only license overrides them.
 

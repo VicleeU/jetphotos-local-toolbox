@@ -4,7 +4,7 @@
 > Put the JetPhotos pre-submission review tools on your own machine — no more flaky network.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
@@ -13,7 +13,7 @@
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **安装包**：macOS 11+ / Apple Silicon（M 系列）DMG 约 157 MB；Windows 10 / 11（x64）安装版 Setup 约 199 MB — [Release v1.0.4](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.4)（macOS / Windows 统一版本）
+- **安装包**：[GitHub Release v1.0.5](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.5) — macOS 11+ / Apple Silicon（M 系列）DMG 约 157 MB；Windows 10 / 11（x64）安装版 Setup 约 199 MB（macOS / Windows 统一版本）
 - **问题反馈**：[GitHub Issues](https://github.com/VicleeU/jetphotos-local-toolbox/issues)
 
 ### 安装 · macOS（Apple Silicon）
@@ -26,19 +26,17 @@
 xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
-安装包：`jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg`（157 MB）
+安装包：`jetphotos-local-toolbox-1.0.5-macOS-arm64.dmg`（157 MB）
 SHA-256：`4308f6870b3eb7d1d0e2ec5e8262a25b8a9131d64461923a525047572a4691bf`
 
 ### 安装 · Windows（10 / 11，x64）
 
-双击 `jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
+双击 `jetphotos-local-toolbox-1.0.5-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
 
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
-安装包：`jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe`（199 MB）
+安装包：`jetphotos-local-toolbox-1.0.5-Setup-win-x64.exe`（199 MB）
 SHA-256：`9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
-
-v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 156），修复内置 JP 统计台被 Cloudflare 判定为可疑客户端、一直卡在安全验证页而无法在线连接的问题；统计台与快捷上传窗口的挑战页识别补全繁体中文文案；Windows 版同时包含此前 v1.0.2 的界面文案与图标适配（快捷键 `Ctrl+O / Ctrl+V / Ctrl+[ / Ctrl+] / Ctrl+Shift+E`、安装脚本重建快捷方式图标等）。
 
 > GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（199 MB），macOS DMG 保持 GitHub Release 直链。
 
@@ -66,7 +64,7 @@ v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 15
 **JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel.
 
 - **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **Releases**: [v1.0.4](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.4) — macOS (DMG, ~157 MB) and Windows (Setup EXE, ~199 MB), unified version.
+- **Release**: [v1.0.5](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.5) — macOS 11+ on Apple Silicon (DMG, ~157 MB) and Windows 10 / 11 x64 (Setup EXE, ~199 MB).
 - **Stack**: a dependency-free single-file HTML/Canvas core, wrapped in an Electron shell with separate upload and stats windows, plus local AI vision for subject, dust and registration detection — Swift/CoreML on macOS, ONNX Runtime on Windows.
 - **License**: [AGPL-3.0-only](LICENSE).
 - **Disclaimer**: Not affiliated with, endorsed by, or sponsored by JetPhotos. Use at your own risk; the final decision always belongs to JetPhotos reviewers.
@@ -78,7 +76,6 @@ v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 15
 ```text
 .
 ├── index.html                  # 下载页（GitHub Pages 首页）
-├── go.html                     # 旧跨站中转链接兼容页（跳回首页 ?dl=mac|win）
 ├── assets/                     # 下载页图片资源
 ├── local.html                  # 旧次页跳转桩
 ├── jetphotos-tools/
@@ -173,7 +170,7 @@ cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
 
 下载页（`index.html`）接入了应用「图片试车台下载页」的 WorkBuddy 云服务（数据库模块，前端经 CDN SDK 初始化，`publicConfig` 内联在页面脚本中）：
 
-- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版 / 下载 Setup」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。WorkBuddy 托管页直接写入；GitHub Pages 的按钮先跳到托管首页 `/?sharecode=…&dl=mac|win`，由首页用加载时创建的同源云实例写入记录后再跳回 GitHub Release，两站下载量汇总到同一张表（GitHub Pages 因跨域无法读取和显示计数，计数只在托管页展示）。
+- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。
 - **云端反馈**：页面底部反馈表单写入 `feedback` 表（`nickname` / `contact` 可选，`content` 必填 1–2000 字，`platform` 自动识别），仅作者在管理端可读，页面不公开展示。
 - **权限（RLS）**：`download_events` 允许 `anon / authenticated` 插入（仅 `mac`/`win`）并公开读取计数；`feedback` 仅允许这两个角色插入，不授予 SELECT/UPDATE/DELETE。
 - **降级**：SDK 未加载或接口失败时，计数保持隐藏、不显示假数据；反馈表单给出明确错误并引导到 GitHub Issues。

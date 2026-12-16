@@ -1,25 +1,25 @@
 {
-  "version": "1.0.4",
-  "tag": "v1.0.4",
-  "releasedAt": "2026-12-16T14:15:51Z",
-  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.4",
-  "notes": "## 新增\n\n- **设置 → 关于：检查更新**：对照 GitHub Release 最新版本与当前版本，显示「已是最新 / 发现新版本 / 检查失败」，有更新时可一键下载。\n- **软件内展示更新日志**：发现新版本后，在「关于」页直接渲染该版本更新说明（标题、列表、粗体、行内代码与链接，安全转义输出）。\n- **GitHub 超时自动回退 WorkBuddy 线路**：GitHub API 超时或失败时自动切换 WorkBuddy 托管更新清单，版本号、更新日志与下载地址照常可用。\n- **菜单入口**：macOS 应用菜单 / Windows「帮助」菜单新增「检查更新…」，直达设置 → 关于并刷新。\n\n### 修复\n\n- JP 统计台被 Cloudflare 拦截无法在线连接：升级 Electron 45.7.0（Chromium 156）；统计台与快捷上传挑战页识别补全繁体中文。",
+  "version": "1.0.5",
+  "tag": "v1.0.5",
+  "releasedAt": "2026-12-16T17:01:07Z",
+  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.5",
+  "notes": "## 更新内容\n\n1. 优化了部分字体问题\n2. 修复了 JP 统计台扫描账号信息失败的问题",
   "assets": {
     "mac-arm64": {
-      "name": "jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg",
-      "size": 164353224,
-      "sha256": "4308f6870b3eb7d1d0e2ec5e8262a25b8a9131d64461923a525047572a4691bf",
+      "name": "jetphotos-local-toolbox-1.0.5-macOS-arm64.dmg",
+      "size": 164379624,
+      "sha256": "1643217af76d0a2ea7e9f2f6d4f304837efc6481d6b3a4ed4b31005efdf3a386",
       "urls": [
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.4/jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg"
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.5/jetphotos-local-toolbox-1.0.5-macOS-arm64.dmg"
       ]
     },
     "win-x64": {
-      "name": "jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe",
-      "size": 208493029,
-      "sha256": "9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31",
+      "name": "jetphotos-local-toolbox-1.0.5-Setup-win-x64.exe",
+      "size": 208529959,
+      "sha256": "40258ad12423a824cd8b5d21c2f2eab01890d6b2ae170b803a38655e47212bf0",
       "urls": [
-        "https://jetphotos-toolbox-12989.app.workbuddy.host/dl/jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe?sharecode=HYTTAMKB7Z",
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.4/jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe"
+        "https://jetphotos-toolbox.app.workbuddy.host/dl/jetphotos-local-toolbox-1.0.5-Setup-win-x64.exe?sharecode=N4SUKPRBYB",
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.5/jetphotos-local-toolbox-1.0.5-Setup-win-x64.exe"
       ]
     }
   }

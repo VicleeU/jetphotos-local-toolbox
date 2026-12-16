@@ -11,7 +11,7 @@
  *     --mac ../jp-desktop/dist/jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg \
  *     --win ../jp-desktop/dist/图片试车台-Setup-1.0.4-win-x64.exe \
  *     --out update/latest.json \
- *     --wb-win-base "https://jetphotos-toolbox-12989.app.workbuddy.host/dl" \
+ *     --wb-win-base "https://jetphotos-toolbox.app.workbuddy.host/dl" \
  *     --sharecode N4SUKPRBYB
  */
 
@@ -20,8 +20,8 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO = 'VicleeU/jetphotos-local-toolbox';
-const WB_HOST_BASE = 'https://jetphotos-toolbox-12989.app.workbuddy.host/dl';
-const SHARECODE = 'HYTTAMKB7Z';
+const WB_HOST_BASE = 'https://jetphotos-toolbox.app.workbuddy.host/dl';
+const SHARECODE = 'N4SUKPRBYB';
 
 function parseArgs(argv) {
   const out = {};
