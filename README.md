@@ -75,7 +75,7 @@ SHA-256：`30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`
 ```text
 .
 ├── index.html                  # 下载页（GitHub Pages 首页）
-├── go.html                     # 跨站下载计数中转页（WorkBuddy 托管域，记录后跳 GitHub Release）
+├── go.html                     # 旧跨站中转链接兼容页（跳回首页 ?dl=mac|win）
 ├── assets/                     # 下载页图片资源
 ├── local.html                  # 旧次页跳转桩
 ├── jetphotos-tools/
@@ -170,7 +170,7 @@ cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
 
 下载页（`index.html`）接入了应用「图片试车台下载页」的 WorkBuddy 云服务（数据库模块，前端经 CDN SDK 初始化，`publicConfig` 内联在页面脚本中）：
 
-- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版 / 下载 Setup」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。WorkBuddy 托管页直接写入；GitHub Pages 的按钮先跳转到同托管的 `go.html?p=mac|win` 记录后再跳回 GitHub Release，两站下载量汇总到同一张表（GitHub Pages 因跨域无法读取和显示计数，计数只在托管页展示）。
+- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版 / 下载 Setup」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。WorkBuddy 托管页直接写入；GitHub Pages 的按钮先跳到托管首页 `/?sharecode=…&dl=mac|win`，由首页用加载时创建的同源云实例写入记录后再跳回 GitHub Release，两站下载量汇总到同一张表（GitHub Pages 因跨域无法读取和显示计数，计数只在托管页展示）。
 - **云端反馈**：页面底部反馈表单写入 `feedback` 表（`nickname` / `contact` 可选，`content` 必填 1–2000 字，`platform` 自动识别），仅作者在管理端可读，页面不公开展示。
 - **权限（RLS）**：`download_events` 允许 `anon / authenticated` 插入（仅 `mac`/`win`）并公开读取计数；`feedback` 仅允许这两个角色插入，不授予 SELECT/UPDATE/DELETE。
 - **降级**：SDK 未加载或接口失败时，计数保持隐藏、不显示假数据；反馈表单给出明确错误并引导到 GitHub Issues。

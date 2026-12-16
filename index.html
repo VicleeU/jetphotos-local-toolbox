@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="图片试车台 · JetPhotos 本地审图工具">
 <meta name="twitter:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）与 Windows 版（x64）免费下载。">
 <meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
-<script>document.documentElement.classList.add('js');</script>
+<script>document.documentElement.classList.add('js');(function(){try{var dl=new URLSearchParams(location.search).get('dl');if(dl==='mac'||dl==='win'){document.documentElement.classList.add('dl-redirect');}}catch(err){}})();</script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
 :root{
@@ -364,9 +364,47 @@ button{font:inherit;color:inherit}
   .fb-row{grid-template-columns:1fr}
   .fb-submit{width:100%}
 }
+/* 跨站下载中转（?dl=mac|win）：遮住首页，记录完成后跳 GitHub Release */
+.dl-overlay{display:none}
+html.dl-redirect body > :not(.dl-overlay){display:none!important}
+html.dl-redirect .dl-overlay{
+  display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(1200px 600px at 50% -10%,#1b2430 0%,#07090c 60%);color:#e9eef5;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+}
+.dlov-box{
+  width:100%;max-width:420px;text-align:center;padding:36px 28px;
+  background:rgba(17,22,29,.86);border:1px solid rgba(255,255,255,.09);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.dlov-ring{
+  width:38px;height:38px;margin:0 auto 18px;border-radius:50%;
+  border:3px solid rgba(245,197,24,.22);border-top-color:#f5c518;animation:dlovspin .8s linear infinite;
+}
+@keyframes dlovspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.dlov-ring{animation:none}}
+.dlov-box h1{margin:0 0 8px;font-size:18px;font-weight:650;letter-spacing:.2px;color:#e9eef5}
+.dlov-box p{margin:0 0 20px;font-size:13px;line-height:1.6;color:#9aa7b8}
+.dlov-btn{
+  display:inline-block;padding:10px 18px;border-radius:10px;background:#f5c518;color:#0b0d10;
+  font-weight:650;font-size:13px;text-decoration:none;
+}
+.dlov-btn:hover{background:#ffd43b}
+.dlov-back{display:block;margin-top:16px;font-size:12px;color:#7d8a9b;text-decoration:none}
+.dlov-back:hover{color:#c9d3e0}
 </style>
 </head>
 <body>
+
+<div class="dl-overlay" id="dlOverlay" role="status" aria-live="polite">
+  <div class="dlov-box">
+    <div class="dlov-ring" aria-hidden="true"></div>
+    <h1 id="dlTitle">正在准备下载…</h1>
+    <p id="dlHint">正在记录下载并跳转到 GitHub Release，请稍候。</p>
+    <a class="dlov-btn" id="dlManual" href="index.html" rel="noopener">若未自动开始，点这里下载</a>
+    <a class="dlov-back" href="index.html">返回下载页</a>
+  </div>
+</div>
 
 <header class="top">
   <div class="wrap">
@@ -703,7 +741,7 @@ button{font:inherit;color:inherit}
     // GitHub Pages 无法直接访问云服务（跨域），下载先经过托管域的 go.html 记一笔，再跳回 GitHub Release
     document.querySelectorAll('a[data-dl]').forEach(function(a){
       var p = a.getAttribute('data-dl') === 'mac' ? 'mac' : 'win';
-      a.setAttribute('href', 'https://jetphotos-toolbox.app.workbuddy.host/go.html?p=' + p + '&sharecode=N4SUKPRBYB');
+      a.setAttribute('href', 'https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB&dl=' + p);
     });
   }
 
@@ -738,6 +776,46 @@ button{font:inherit;color:inherit}
     }).catch(function(){});
   }
   if (cloud) { loadCount('mac'); loadCount('win'); }
+
+  // 跨站下载中转：GitHub Pages 的下载按钮跳到本页 ?sharecode=...&dl=mac|win，
+  // 用本页加载时创建的同源云实例记录一条下载，再跳 GitHub Release（1.5s 超时兜底，不卡下载）
+  var DL_TARGETS = {
+    mac: 'https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg',
+    win: 'https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
+  };
+  var dlParam = '';
+  try { dlParam = new URLSearchParams(location.search).get('dl') || ''; } catch (err) { dlParam = ''; }
+  if (Object.prototype.hasOwnProperty.call(DL_TARGETS, dlParam)) {
+    var dlTarget = DL_TARGETS[dlParam];
+    var dlTitle = document.getElementById('dlTitle');
+    var dlHint = document.getElementById('dlHint');
+    var dlManual = document.getElementById('dlManual');
+    if (dlTitle) dlTitle.textContent = '正在准备下载 ' + (dlParam === 'mac' ? 'macOS 版（Apple Silicon · DMG）' : 'Win 版（Windows x64 · Setup）') + '…';
+    if (dlManual) dlManual.setAttribute('href', dlTarget);
+    var dlJumped = false;
+    var finishDlRedirect = function(){
+      if (dlJumped) return;
+      dlJumped = true;
+      location.replace(dlTarget);
+    };
+    setTimeout(function(){
+      if (!dlJumped && dlHint) dlHint.textContent = '网络较慢，正在直接跳转到下载…';
+      finishDlRedirect();
+    }, 1500);
+    if (cloud) {
+      try {
+        cloud.database.from('download_events').insert({ platform: dlParam }).then(function(res){
+          if (res && res.error && dlHint) dlHint.textContent = '下载记录未成功，仍将为你跳转到下载。';
+          finishDlRedirect();
+        }).catch(function(){
+          if (dlHint) dlHint.textContent = '下载记录未成功，仍将为你跳转到下载。';
+          finishDlRedirect();
+        });
+      } catch (err) { finishDlRedirect(); }
+    } else {
+      finishDlRedirect();
+    }
+  }
 
   var lastTrack = {};
   function trackDownload(platform) {

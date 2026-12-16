@@ -560,6 +560,7 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 
 ## 20. GitHub Pages 下载量并入统计
 
-- 新增 `go.html`（WorkBuddy 托管域 `/go.html?p=mac|win`）：同源加载云 SDK，向 `download_events` 插入 `{platform}` 后 `location.replace` 到对应的 GitHub Release 资产；只接受 `mac` / `win` 两个固定目标（不接受任意跳转参数），1.5 秒超时兜底仍会跳转；无 JS 时提供手动下载链接。
-- `index.html`：在 GitHub Pages（`*.github.io`）上把所有 `a[data-dl]` 的 `href` 改为 `https://jetphotos-toolbox.app.workbuddy.host/go.html?p=mac|win`（原 Release 直链保留在 `go.html` 内）。托管域页面仍直接写库，不经过 `go.html`，不会重复计数。
+- 最终方案（`?dl=` 首页中转）：`index.html` 在 GitHub Pages（`*.github.io`）上把所有 `a[data-dl]` 的 `href` 改为 `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB&dl=mac|win`。带 `dl` 参数打开时，页面在 `<head>` 里就加 `html.dl-redirect`，只显示深色「正在准备下载」遮罩（含手动下载链接与返回首页）；脚本用**页面加载时创建的同一个** `cloud` 实例向 `download_events` 插入 `{platform}`，成功后 `location.replace` 到对应 GitHub Release 资产（mac→DMG，win→Setup）；1.5 秒超时兜底仍会跳转；托管域直接点按钮仍走原来的 `trackDownload`，不经过 `dl` 分支，不会重复计数。
+- 关键坑：WorkBuddy 网关对**页面加载后新建的云 SDK 客户端**一律返回 401 `invalid_client`（请求头与原有客户端逐项一致仍 401），只有页面加载时创建的那个实例可写；因此跨站计数必须用首页内已有实例，不能另起 `go.html` 或二次 `createWorkBuddyCloud`。
+- `go.html` 保留为旧中转链接兼容页（`?p=mac|win` → 首页 `?dl=`），不再加载 SDK。
 - 计数口径：`download_events` 两站汇总，均为点击次数、匿名可写不去重。GitHub Pages 受跨域限制无法读取云端计数，卡片下方计数只在 WorkBuddy 托管页展示。
