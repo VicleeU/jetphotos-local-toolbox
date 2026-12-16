@@ -56,8 +56,16 @@
   };
   var labels = { mac: 'macOS 版（Apple Silicon · DMG）', win: 'Win 版（Windows x64 · Setup）' };
   var p = '';
-  try { p = new URLSearchParams(location.search).get('p') || ''; } catch (err) { p = ''; }
-  if (!Object.prototype.hasOwnProperty.call(targets, p)) { location.replace('index.html'); return; }
+  var sc = '';
+  try {
+    var qs = new URLSearchParams(location.search);
+    p = qs.get('p') || '';
+    sc = qs.get('sharecode') || '';
+  } catch (err) { p = ''; sc = ''; }
+  var homeHref = 'index.html' + (sc ? '?sharecode=' + encodeURIComponent(sc) : '');
+  var back = document.querySelector('a.back');
+  if (back) back.setAttribute('href', homeHref);
+  if (!Object.prototype.hasOwnProperty.call(targets, p)) { location.replace(homeHref); return; }
 
   var target = targets[p];
   var manual = document.getElementById('manual');
