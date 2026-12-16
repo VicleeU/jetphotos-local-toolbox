@@ -2,7 +2,7 @@
 
 ## 支持的版本
 
-目前由维护者支持最新的 GitHub Release 版本（当前为 `v1.0.1`，Windows x64；`v1.0.0`，macOS Apple Silicon）。
+目前由维护者支持最新的 GitHub Release 版本（当前为 `v1.0.2`，Windows x64；`v1.0.0`，macOS Apple Silicon）。
 
 ## 报告安全问题
 

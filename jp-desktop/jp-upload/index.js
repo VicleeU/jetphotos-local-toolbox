@@ -766,10 +766,10 @@ html[data-theme="clear-daylight"] .loadbar i{background:#007aff}
 <div class="bar">
   <div class="navgrp">
     <div class="navpair">
-      <button class="nbtn" id="btnBack" title="返回上一页 (⌘[)" disabled><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <button class="nbtn" id="btnFwd" title="前进下一页 (⌘])" disabled><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="nbtn" id="btnBack" title="返回上一页 (${IS_WIN ? 'Ctrl+[' : '⌘['})" disabled><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="nbtn" id="btnFwd" title="前进下一页 (${IS_WIN ? 'Ctrl+]' : '⌘]'})" disabled><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <button class="nbtn nbtn-r" id="btnReload" title="刷新当前页面 (⌘R)"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6.02"/><path d="M20.5 3.5v5.5h-5.5"/></svg></button>
+    <button class="nbtn nbtn-r" id="btnReload" title="刷新当前页面 (${IS_WIN ? 'Ctrl+R' : '⌘R'})"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6.02"/><path d="M20.5 3.5v5.5h-5.5"/></svg></button>
   </div>
   <div class="urlbox" id="urlBox">
     <svg class="url-ico" id="urlIco" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -1465,7 +1465,7 @@ function attachContextMenu(siteId, win, wc) {
         }
       },
       {
-        label: '在访达中显示原文件',
+        label: IS_WIN ? '在资源管理器中显示原文件' : '在访达中显示原文件',
         click: () => {
           if (state.filePath && fs.existsSync(state.filePath)) {
             shell.showItemInFolder(state.filePath);

@@ -2675,7 +2675,7 @@ html[data-theme="clear-daylight"] .mup-rebtn{border-radius:10px}
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.0.1</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
+    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.0.2</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
     <div class="spacer"></div>
     <div class="top-actions">
       <button class="btn" id="btnFit">适应</button>
@@ -3057,8 +3057,8 @@ html[data-theme="clear-daylight"] .mup-rebtn{border-radius:10px}
           </div>
           <div class="mset-about">
             <div class="kv"><span>软件名称</span><b>图片试车台 · JetPhotos 本地审图工具箱</b></div>
-            <div class="kv"><span>当前版本</span><b id="stVer">v1.0.1</b></div>
-            <div class="kv"><span>AI 识别引擎</span><b>主体识别 · 脏点排查（CoreML / Vision）</b></div>
+            <div class="kv"><span>当前版本</span><b id="stVer">v1.0.2</b></div>
+            <div class="kv"><span>AI 识别引擎</span><b id="stEngine">主体识别 · 脏点排查（CoreML / Vision）</b></div>
             <div class="kv"><span>运行环境</span><b id="stEnv">—</b></div>
             <div class="mset-foot">所有预检、直方图统计、1:1 官方均衡除尘与 CMOS 脏点识别均在本地离线完成；仅在主动点击「获取官方除尘图 / 官方直方图」时，才通过中转服务生成临时公网直链供 JetPhotos 官方接口校验。</div>
           </div>
@@ -3177,9 +3177,51 @@ var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'
 var stage = $('#stage'), view = $('#view'), vctx = view.getContext('2d');
 var VW = 1, VH = 1, DPR = 1;
 
-var APP_VERSION = (window.__jpDesktop && window.__jpDesktop.version) ? ('v' + window.__jpDesktop.version) : 'v1.0.1';
+var APP_VERSION = (window.__jpDesktop && window.__jpDesktop.version) ? ('v' + window.__jpDesktop.version) : 'v1.0.2';
 if ($('#brandVer')) $('#brandVer').textContent = APP_VERSION;
 if ($('#stVer')) $('#stVer').textContent = APP_VERSION;
+var IS_WIN_DESK = !!(window.__jpDesktop && (window.__jpDesktop.platform === 'win32' || (!window.__jpDesktop.platform && /Win/i.test(navigator.platform || ''))));
+if (IS_WIN_DESK) {
+  (function applyWinPlatformCopy(){
+    var stEng = $('#stEngine');
+    if (stEng) stEng.textContent = '主体识别 · 脏点排查（ONNX / DirectML）';
+    var upRev = $('#upReveal');
+    if (upRev) upRev.textContent = '打开所在文件夹';
+    var btnStats = $('#btnJpStats');
+    if (btnStats) btnStats.title = '打开 JP 统计台（独立窗口 · Ctrl+Shift+T）';
+    var emptySub = $('#empty .sub');
+    if (emptySub) emptySub.textContent = 'JPEG / PNG · 支持 Ctrl+V 与拖拽导入';
+    var help = $('#helpModal');
+    if (help) {
+      var panes = $$('.mpane', help);
+      if (panes[0]) {
+        var lrSteps = $$('.msteps li > div', panes[0]);
+        if (lrSteps[0]) lrSteps[0].innerHTML = '运行安装程序将 <b>图片试车台</b> 安装到本地目录（记住 <code>图片试车台.exe</code> 的安装路径）。';
+        if (lrSteps[1]) lrSteps[1].innerHTML = '修图后按 <code>Ctrl+Shift+E</code> 打开导出：格式选 <b>JPEG（sRGB）</b>，滑到底部「后期处理」→ 选择 <b>在其它应用程序中打开...</b> → 选中 <code>图片试车台.exe</code> 并保存预设。';
+        if (lrSteps[2]) lrSteps[2].innerHTML = '日后修图完毕直接按 <code>Ctrl+Alt+Shift+E</code>，即可自动唤起本软件载入自检（支持批量导出多张，按 <code>Ctrl+[ / Ctrl+]</code> 翻图）。';
+      }
+      if (panes[1]) {
+        var psH4 = $('h4', panes[1]);
+        if (psH4) psH4.innerHTML = 'Photoshop / 资源管理器 <em>拖放导入</em>';
+        var psSteps = $$('.msteps li > div', panes[1]);
+        if (psSteps[0]) psSteps[0].innerHTML = 'PS / ACR 导出为 <b>JPEG（sRGB）</b>（<code>Ctrl+Alt+Shift+W</code> 导出为，或 <code>Ctrl+Shift+S</code> 存储副本）。';
+        if (psSteps[1]) psSteps[1].innerHTML = '将照片直接 <b>拖入画布 / 桌面图标</b>，或按 <code>Ctrl+O</code> 选择文件，也可直接 <code>Ctrl+V</code> 粘贴剪贴板图片。';
+      }
+      var figs = $$('.mfig', help);
+      if (figs[1]) {
+        var img2 = $('img', figs[1]);
+        if (img2) img2.setAttribute('data-cap', '② 绑定软件：点击右侧「选择...」选中 图片试车台.exe');
+        var cap2 = $('figcaption', figs[1]);
+        if (cap2) cap2.innerHTML = '<b>图 2</b> · 点击右侧「选择...」选中 <code>图片试车台.exe</code>';
+      }
+      var kbds = $$('.mkeys kbd', help);
+      kbds.forEach(function(k){
+        if (k.textContent.trim() === '⌘ O') k.textContent = 'Ctrl+O';
+        else if (k.textContent.indexOf('⌘ [') !== -1) k.textContent = 'Ctrl+[ / Ctrl+]';
+      });
+    }
+  })();
+}
 var S = {
   W:0, H:0, base:null, origBase:null, origW:0, origH:0, name:'',
   cropBottom19:false,
@@ -7347,7 +7389,7 @@ function officialCardHTML(kind){
   }
 
   html += '<div class="sep" style="margin:10px 0"></div>'+
-    '<div class="dropz" id="oDrop">拖入 / ⌘V / 点击选择 <b>'+label+'</b></div>';
+    '<div class="dropz" id="oDrop">拖入 / '+(IS_WIN_DESK?'Ctrl+V':'⌘V')+' / 点击选择 <b>'+label+'</b></div>';
 
   html += '<details class="adv"><summary>手动粘贴公网链接</summary>'+
     '<input id="oUrl" class="inp" type="text" spellcheck="false" placeholder="https://…/photo.jpg" value="'+esc(st.url)+'">'+
@@ -9114,7 +9156,7 @@ if(window.__jpDesktop && typeof window.__jpDesktop.onOpenFile === 'function'){
     var f = new File([p.data], p.name || 'photo.jpg', { type: p.type || 'image/jpeg' });
     loadFile(f, { filePath: p.filePath || '', source: 'disk' });
     if(p.total > 1){
-      toast('已载入 ' + p.name + '（' + (p.index + 1) + '/' + p.total + '，⌘[ / ⌘] 切换）');
+      toast('已载入 ' + p.name + '（' + (p.index + 1) + '/' + p.total + '，' + (IS_WIN_DESK ? 'Ctrl+[ / Ctrl+]' : '⌘[ / ⌘]') + ' 切换）');
     } else if(p.fromExternal){
       toast('已从外部载入：' + p.name);
     }
@@ -9426,10 +9468,18 @@ if(window.__jpDesktop && typeof window.__jpDesktop.onOpenFile === 'function'){
       if(!st.total){ clrFbBtn.classList.remove('arm'); clrFbBtn.textContent = '清除纠错记录'; }
     }
 
+    var engEl = document.getElementById('stEngine');
+    if(engEl){
+      engEl.textContent = IS_WIN_DESK
+        ? '主体识别 · 脏点排查（ONNX / DirectML）'
+        : '主体识别 · 脏点排查（CoreML / Vision）';
+    }
     var envEl = document.getElementById('stEnv');
     if(envEl){
       var isDesk = !!(window.__jpDesktop && typeof window.__jpDesktop.detectDust === 'function');
-      envEl.textContent = isDesk ? 'macOS Electron 桌面版（CoreML 原生加速）' : '浏览器独立版';
+      envEl.textContent = isDesk
+        ? (IS_WIN_DESK ? 'Windows x64 Electron 桌面版（ONNX DirectML 加速）' : 'macOS Electron 桌面版（CoreML 原生加速）')
+        : '浏览器独立版';
     }
 
     var appTotEl = document.getElementById('stAppTotalSize');

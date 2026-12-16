@@ -580,3 +580,9 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 ## 23. Windows 卡片标注「测试版」
 
 - `index.html` Windows 卡片标题旁新增单个标签 `<span class="beta-tag">测试版</span>`：黑底（#07090c）黄字（`var(--gold)`）+ 金色细边框的小方框，等宽字体 10px；仅此一处，不改动下载按钮与计数逻辑。
+
+## 24. Windows v1.0.2 更新同步
+
+- 本地 `~/Documents/图片试车台` 变更同步：`jetphotos-tools/index.html`（并复制为字节一致的 `图片试车台.html`，版本号 `v1.0.2`；Windows 桌面端按 `IS_WIN_DESK` 切换文案：快捷键 Ctrl+O / Ctrl+V / Ctrl+[ / Ctrl+] / Ctrl+Shift+E、导出/帮助说明、Photoshop / 资源管理器拖放、ONNX/DirectML 引擎信息、"打开所在文件夹"；`stVer`/`stEnv` 显示 Windows x64 Electron / ONNX DirectML）；`jp-desktop/jp-upload/index.js`（窗口内按钮提示与右键菜单在 Windows 用 Ctrl 与「在资源管理器中显示原文件」）；`jp-desktop/build/icon.ico` 更新；新增 `jp-desktop/build/installer.nsh`（customInstall 用 `resources/icon.ico` 重建桌面/开始菜单快捷方式）；`jp-desktop/package.json` 版本 1.0.2、`createDesktopShortcut: "always"`、`nsis.include: "build/installer.nsh"`。
+- 新安装包 `release-win/图片试车台-Setup-1.0.2-win-x64.exe`（179,840,446 bytes，约 171 MB），SHA-256 `dde075c1ce4c434ccc97559e2e52e2d62e96d5dcc49323d0a288cf83b8d21f1a`；ASCII 资产名 `jetphotos-local-toolbox-1.0.2-Setup-win-x64.exe` + `.sha256` 上传 GitHub Release `v1.0.2`（tag v1.0.2）；`dl/` 镜像替换为 1.0.2，旧 1.0.1 文件移入废纸篓（GitHub 上 v1.0.1 Release 历史保留）。
+- `index.html`：Windows 相关首屏按钮、卡片按钮/Release 链接、`DL_TARGETS.win`、托管镜像文件名、卡片与下载区/页脚版本号、kicker、SHA 全部更新为 1.0.2；macOS 仍 v1.0.0。Windows 卡片保留「测试版」标签。
