@@ -1,1 +1,60 @@
+# macOS
+.DS_Store
+._*
+*.pem
+*.key
+*.p12
+*.mobileprovision
+
+# Dependencies
+node_modules/
+jp-train/.venv/
+venv/
+
+# Build artifacts
+dist/
+out/
+build/Release/
+*.dmg
+*.dmg.sha256
+*.app
+*.zip
+*.blockmap
+*.log
+
+# WorkBuddy-hosted download mirror (DMG copy, never in git)
 dl/
+
+# Training data, checkpoints, third-party weights, datasets, scraped photos
+jp-train/dataset*/
+jp-train/extra_images*/
+jp-train/images/
+jp-train/previews*/
+jp-train/runs/
+jp-train/sheets*/
+jp-train/grid_sheets*/
+jp-train/jp_accepted_samples/
+jp-train/*.pt
+jp-train/*.onnx
+jp-train/*.mlmodel*
+jp-train/__pycache__/
+__pycache__/
+
+# Large experimental outputs and comparison dumps
+jetphotos-tools/compare_eq.png
+jetphotos-tools/horizon_official_cmp.png
+jetphotos-tools/cmp_*.png
+jetphotos-tools/hist_compare.png
+jetphotos-tools/lum_compare.png
+jetphotos-tools/test-images/
+
+# Local secrets / proxy / environment
+.env
+.env.*
+*.local
+*.cookies
+*.sqlite
+
+# Personal / agent workspace files
+.workbuddy/
+.wbapp_*.genie

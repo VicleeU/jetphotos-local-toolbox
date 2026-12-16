@@ -1,0 +1,479 @@
+# 图片试车台 · 交接文档
+
+> 接手人请先读完第 0、1、7 节，再动代码。第 5 节是这三天最贵的资产（官方口径档案），
+> 很多结论是逐像素反解出来的，**改之前先看「不要动」那一行**。
+
+最后更新：2026-12-06 12:08 GMT+8
+上一任执行者留下的完整研究日志：`.workbuddy/memory/2026-12-02.md`、`2026-12-03.md`、`2026-12-04.md`
+（共约 56KB，是所有实验的原始记录与失败路径，比本文更细）
+
+---
+
+## 0.0 最新交接补充（2026-12-05，接手必读）
+
+- **桌面端打包与安装**：项目已增加 `jp-desktop/`（Electron + 原生 Swift CLI `jp-desktop/native/jp-vision` + CoreML 微调模型 `jp-desktop/native/jp-pose.mlmodelc`）。每次修改 `jetphotos-tools/index.html` 或原生组件后，必须执行：
+  1. `cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html`
+  2. `./check.sh`（确认 4 项全绿）
+  3. `cd jp-desktop && npm run build:mac`（自动打包 `dist/mac-arm64/图片试车台.app`、ad-hoc 签名并用 `ditto` 覆盖安装到 `/Applications/图片试车台.app`）
+- **最新 UI / 交互改动**：
+  - 除尘标签改为「其他工具 / 官方工具」；移除地平线手动参考线开关；
+  - 居中检查：默认 `16×12` 实色白网格 + 中位浅白辅助横线（计入编号）+ 外围以中心为 `0` 的双侧递增编号；
+  - 居中切线：上下亮金实线、左右亮蓝实线；外侧圆圈 + 三角箭头手柄（不遮挡顶点）；**既支持拖圆圈自由调顶点，也支持直接拖动亮金/亮蓝切线单轴平移**（悬停高亮 + `ns-resize`/`ew-resize` 光标）；主体识别启用后下方自动显示大字加粗提示「可手动拖动参考线进行调整」。
+- **「自动找主体」完整混合识别系统（`jp-desktop/native/jp-vision.swift` + `jp-pose.mlmodelc`）**：
+  - **架构设计（以 Apple Vision 为主 + CoreML 语义微调 v3 + 像素轮廓贴合）**：
+    1. **Stage 1（Apple Vision 主导）**：提取 `1000px` 级前景连通域像素掩码（直接锁定像素级最左/最右端点 `L/R`）及 `400px` Chamfer 距离变换机身厚核与俯仰主轴；
+    2. **Stage 2（CoreML 语义微调 v3，人工精标为主 + 辅助样本为辅两阶段训练）**：按前景掩码外扩裁切飞机特写，送入基于 **167 张干净样本**（`148 train / 19 val`，含用户 22 张手工精标真值 + 145 张严格审核辅助样本，剔除多机/废片，位于 `jp-train/dataset_av_hybrid_v3/`）两阶段训练的 `YOLO11s-Pose` CoreML 模型（Stage A 人工精标 4× 加权全量训练 `pose mAP50-95 = 0.729` → Stage B 人工精标 3× + 24 辅助低学习率精调 `jp_av_refiner_v3`，`Recall = 0.999`, `box mAP50-95 = 0.653`, `pose mAP50-95 = 0.725`）；
+    3. **Stage 3（俯仰感知融合 + 水平机背防下陷吸附 `snapLevelRoof`）**：平飞视角下由 CoreML 微调点贴合去毛刺后的 Apple Vision 像素轮廓（准确落位翼盒下沿、彻底剥离起落架舱盖/轮子/发动机）；当平飞 `mlTop.x` 落入垂尾根部或翼梢小翼遮挡区时，`snapLevelRoof` 自动扫描厚核支撑的无遮挡机背列并吸附至真实机顶外缘；带俯仰角（≥ 5°）时结合上坡/下坡半区厚核轮廓扫描，捕捉机头隆起与后段机腹真实极值点。
+  - **实验目录 `jp-train/`（已在 `.gitignore` 中）**：保留了 `.venv`、`dataset_av_hybrid_v3/`、`runs/jp_av_refiner_v3/`、`manual_annotations.json`、`manual_annotations_v3.json`、`fetch_extra_v3.py` 及本地标图工具 `annotator_v3.py`。如需继续扩充样本，务必遵守「整机最左最右 + 含翼盒在内的纯机身轮廓真实最高/最低极值点（剥离起落架及舱盖）」标准。
+
+---
+
+## 0. 三十秒结论
+
+| 项目 | 内容 |
+|---|---|
+| 产品形态 | **单个 HTML 文件**，零依赖、零构建、可离线双击打开 |
+| 代码位置 | `jetphotos-tools/index.html`（约 3160 行 / 135KB，唯一产品代码） |
+| 功能 | 复刻 JetPhotos 投稿前的 7 个自检项，并能**直连官方接口**取真值做逐像素对照 |
+| 当前状态 | 可用。`./check.sh` 全绿（语法 / 中转 / 7 工具 UI 冒烟 / 副本一致性） |
+| 唯一外部依赖 | 上传中转 `https://jp-img-check.app.workbuddy.host`（云端沙箱，会休眠，已做自动重试） |
+| 最大风险 | 该沙箱被平台回收 → 上传取官方图失效；解决办法是重新发布 `jp-relay`（见第 6 节） |
+
+本次交接已交付的自检：
+
+```
+$ ./check.sh
+== 语法检查 ==             OK  node --check 通过
+== 上传中转 ==             OK  {"ok":true,"service":"jp-hist-relay","files":10,"maxMB":48}
+== 无头 UI 冒烟 ==         OK  7 个工具全部渲染，460×220 / 1024 宽几何正确，无 JS 异常
+== 缓存绕行副本 ==         OK  两份一致
+结论：自检通过
+```
+
+---
+
+## 0.1 命名与标识（2026-12-04 定名）
+
+**正式名称：`图片试车台`**。
+
+这个名字出现在四处，改动时要一起改：
+
+| 位置 | 具体 |
+|---|---|
+| 浏览器标题 | `index.html` 第 6 行 `<title>` |
+| 顶栏品牌 | `.brand`（第 198 行），副标题「投稿前自检 · 离线」 |
+| 说明面板首行 | `<details class="note">` 第一段，带版本号 `v1.0` |
+| 交付文件名 | `jetphotos-tools/图片试车台.html`（即 `index.html` 的同内容副本） |
+
+**有意保留不变的内部标识**（改了会牵扯线上服务，收益为零）：
+
+| 标识 | 现值 | 原因 |
+|---|---|---|
+| 应用 appId | `wbapp_Jv3ChKIyXsCPJjYhB73bdU` | 域名由它派生 |
+| 应用显示名 | `临时图片校验` | 只影响后台应用卡片。发布工具对已有应用**沿用原名**（`appName` 仅在首次创建时生效）；要改名只能放弃这个应用、重开一个，代价大且 sharecode 会变 |
+| 中转域名 | `jp-img-check.app.workbuddy.host` | 已硬编码在前端 `OFF_UP_ORIGIN` |
+| sharecode | `EBQ2IOYQEW` | 已硬编码在 `OFF_UP_SC`，重发布会变 |
+| 中转 service 名 | `jp-hist-relay` | 服务内部标识，前端只校验 `ok` 字段 |
+| 目录名 | `jetphotos-tools/`、`jp-relay/`、工作区 `2026-12-02-23-19-47` | 工作区路径被本次会话、`.genie`、记忆文件共同引用，会话中改名会失联 |
+
+如果以后确实要把线上应用也改名：**重新发布 `jp-relay` → 拿到新的域名/sharecode →
+同步 `index.html` 第 1623–1631 行的 `OFF_UP_ORIGIN` / `OFF_UP_SC` → 跑 `./check.sh relay` 确认 200**。
+顺序反了会让上传功能直接失效。
+
+---
+
+## 1. 这是什么、给谁用
+
+用户是**航空摄影投稿者**，往 JetPhotos 投稿前需要自检（该站拒稿率高，理由包括灰尘点、地平线不正、构图不居中、画质不足）。官方这些检查工具在登录墙后，且是服务端出图，无法直接调用；所以本项目在本地重算一套，**并与官方输出逐像素对齐**。
+
+七个工具（界面上按 `1`–`7` 切换）：
+
+| # | 工具 | 作用 | 与官方的关系 |
+|---|---|---|---|
+| 1 | **Dust 除尘** | 直方图均衡化，把灰尘点/CMOS 污点放大 | 全链路复刻，逐像素 MAE 3–5（已是官方 JPEG 噪声底） |
+| 2 | **Histogram 亮度** | 460×220 亮度直方图 | 复刻，12+ 真实样本 MAE 0.3–1.5px |
+| 3 | **RGB 三通道** | 460×220 三层堆叠彩色直方图 | 复刻，像素相同率 92–95% |
+| 4 | **Horizon 地平线** | 官方 25px 黄色方格网 + 本地 Hough 角度检测 | 网格逐线完全一致；角度检测是本地增强（官方不给角度） |
+| 5 | **Center 居中** | 官方 550×300 中央参考框 + 主体包围盒偏移 | 官方几何，线位精确到 1px，MAE 2.19 |
+| 6 | **Preflight 预检** | 投稿硬条件（jpg / ≥250KB / 长边≥1024 / 短边≥576 / ≤1920宽） | 条件抄自官方上传页原文 |
+| 7 | **Official 官方图** | 上传原图 → 打开官方直方图/除尘图 → 拖回来自动比对 | 直连 `histogram.php`、`showphotoinfo.php` |
+
+**产品原则（用户反复强调，务必遵守）**：
+
+1. **一切以官方为准**。任何"我觉得这样更好看"的改动都不要做。
+2. **宁可少拟合，不要过拟合**。单样本调参一律不做，必须多图零回归。
+3. **要有实测证据**。用户会截图指出 1px 的断线，说"应该没问题"会被打回。
+4. 不改官方的怪癖（例如官方直方图的锯齿、无抗锯齿渲染）——复刻锯齿反而更差，已实测。
+
+---
+
+## 2. 目录地图
+
+```
+2026-12-02-23-19-47/
+├── HANDOVER.md                  ← 本文
+├── check.sh                     ← 自检脚本（语法 / 中转 / UI 冒烟 / 副本一致）
+│
+├── jetphotos-tools/             ← 产品目录
+│   ├── index.html               ★★★ 唯一产品代码，改这里
+│   ├── 图片试车台.html           ★★  同一文件的副本，仅用于绕过浏览器缓存（必须同步）
+│   ├── smoke.js                 ★   无头冒烟测试（check.sh 调用）
+│   ├── 直方图对比-10张.html      ★   官方 vs 本工具的 10 图对比证据页（交付物，不是工具）
+│   ├── 主画面对比-直方图.png      ─   截图证据
+│   ├── 主画面对比-除尘.png        ─   截图证据
+│   ├── test-images/             ★   4 张受控测试图（A_strip19 等，带/不带 19 行黑条）
+│   └── *.py / *.js（约 45 个）    ─   一次性实验脚本，见下方说明
+│
+├── jp-relay/                    ★★★ 上传中转服务（Node，无依赖）
+│   ├── server.js
+│   └── package.json
+│
+├── jp-ctl/  jp-host/  jp-host2/  ⚠️  历史"图床快照"目录，只含测试图片 + 一个跳转页。
+│                                     不是产品，也**不要再发布它们**（会覆盖掉中转，见第 7 节坑 6）
+│
+└── .workbuddy/
+    ├── memory/                  ★★  三天完整研究日志（最有价值的第二份资料）
+    └── applications.yaml        ★   发布记录（appId）
+```
+
+**关于那 45 个实验脚本**（`lum_*.py`、`hist_*.js`、`jp_*.js` 等）：都是逆向期的取证工具，例如
+`jp_net.js`（用 CDP 抓官方图片字节）、`hist_ab.js`（A/B 渲染对比）、`lum_fit*.py`（拟合 vmax）。
+它们不是产品的一部分，但**下次要重新标定官方口径时会用到**，建议保留。真正需要维护的只有
+`smoke.js`；其余可以视为考古现场。
+
+---
+
+## 3. 跑起来
+
+```bash
+# 打开工具（无依赖，直接 file:// 就行）
+open jetphotos-tools/index.html
+
+# 全量自检
+cd <project-root> && ./check.sh
+
+# 分项
+./check.sh syntax    # 抽内联脚本跑 node --check
+./check.sh relay     # 中转 /health（冷启动可能第一次失败，脚本已重试 3 次）
+./check.sh ui        # 无头 Chromium 跑 7 个工具 + 几何断言
+./check.sh copy      # index.html 与 图片试车台.html 是否字节一致
+```
+
+`ui` 依赖本机 Playwright 缓存的 Chromium：
+`~/Library/Caches/ms-playwright/chromium-1248/...`（可用 `JP_CHROME=...` 覆盖）。
+**没有 npm 依赖**，也不要引入构建步骤——单文件是产品约束。
+
+**改完代码的标准动作**：
+
+```bash
+./check.sh && cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
+```
+
+副本存在的唯一原因：`file://` 页面改了 JS 后，旧标签页 + 浏览器缓存会让用户看不到更新
+（历史上为此浪费过整整一轮排查）。**给用户看新版时让他打开 `图片试车台.html`，或改版本号换文件名。**
+
+---
+
+## 4. 代码结构（改之前必读）
+
+单文件、一个 IIFE、无模块。三段：`<style>` → HTML 骨架 → `<script>`。
+
+**状态**：全局 `S`（第 284 行）承载一切——`S.base`（原图 canvas）、`S.W/S.H`（工作尺寸）、
+`S.mode`（当前工具）、`S.histData`（直方图数组）、`S.dust`、`S.horizon`、`S.center`、
+`S.off`（官方向）、`S.cmp` / `S.cmpView`（主画面对比层）。
+
+**渲染模型（最容易踩的地方）**：
+
+```
+setMode(m) → renderPanel() → 拼 HTML 字符串 → box.innerHTML = html → wirePanel() 重新绑事件
+```
+
+- 面板是**整块重建**的，所以新增控件必须：①在 `xxxHTML()` 里输出带 `id` 的标签；
+  ②在 `wirePanel()`（第 2516 行）里 `on('id','click',fn)`；③改动状态后调 `renderPanel()`。
+- `renderPanel()` 末尾的 `requestAnimationFrame` 里会重绘直方图/对比图，并**自动追加**
+  「查看大图 / 保存」按钮（preflight、official 除外）。
+
+**图像管线**：
+
+```
+loadFile(File) → setImage(img) → S.base（原始分辨率 canvas）
+                                   ├─ computeHist() → S.histData（全分辨率 256 桶）
+                                   ├─ renderOfficial16() → 1024 宽 Q16 canvas（除尘/直方图共用）
+                                   └─ buildDustAsync() → S.dust.canvas
+```
+
+**缓存**：`smallCache`（1024 宽 Q16 版，键 = `S.W×S.H:S._rev`）、`lumCache`（直方图渲染，键 =
+scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.key=''` 或递增 `S._rev`**，
+否则看到的是旧图（历史上误判过一次）。
+
+**调试入口 `window.__jp`**（第 3025 行，无头测试全靠它）：
+
+| 入口 | 用途 |
+|---|---|
+| `__jp.mode('hist')` | 切工具 |
+| `__jp.load(url)` / `loadFileFrom(url,name)` | 载入图片（后者走真实拖文件路径，保留 rawFile） |
+| `__jp.dust(true)` | 出 1024 宽除尘图 `[w,h,dataURL]` |
+| `__jp.hist460('lum'\|'rgb')` | 出 460×220 直方图 |
+| `__jp.raw()` | 导 256 桶原始计数 |
+| `__jp.histCand(which,mode)` | 换统计源/亮度公式重算（标定用） |
+| `__jp.offState()` / `offUpload()` / `offFeed(dataUrl)` | 官方向状态与喂图比对 |
+| `__jp.state()` | 当前模式、尺寸、缩放 |
+
+另外 `index.html#demo` 会自动载入内置示例图（无头测试用），`#demo&m=hist` 直接进指定工具。
+
+---
+
+## 5. 官方口径档案（核心资产）
+
+> 以下全部是用官方输出反解 + 多图回归得出的。**「不要动」的项是已经证明过拟合或更差的方案，
+> 别再试第二次。**
+
+### 5.1 亮度直方图（`lumSeries` / `lumRender`，第 1313–1412 行）
+
+- 画布 460×220，1px `#dadada` 外框内缩 2px；绘图区 y 3–217。
+- 横轴：`LH_X0 = 2`、`LH_DX = 1.79`，档 i 中心 `x = X0 + DX·i`，**列间线性插值**（不是柱状）。
+- 纵轴：**`vmax = Math.min(mx, mean * 4.6)`**，`mean = 像素数/256`，超出直接切顶。
+  - ⚠️ **不要加回 ×1.07**。旧版是 `min(mx*1.07, mean*4.6)`，来自受控图反解（受控图峰值本已截顶，
+    余量不可观测，属误标）。10 张实拍图证明官方峰值恰好在 mx 处满高：n5 拟合比 1.000、n9 0.994。
+    改回 1.07 会让 n5 MAE 4.10→9.25、n9 2.63→6.42、d5689 4.05→9.29。
+  - mx×0.95 / 0.975 的微小增益属解码噪声，n5 反而变差 → **按不过拟合原则不取**。
+- 填充 `#a0a0a0`，多边形锚定 `(1,218)` 与 `(459,218)`。
+- 顶边描边 `#61a9f3`，1px，`round(y*scale)+0.5)/scale`：
+  - **只描 `v > 0` 的列**（中间段不要整条描、不要沿基线补线——用户明确要求与官方一致，已撤回）；
+  - **边缘闭合段**：首/末数据列高于基线时，补画 `(1,218)→(3,y3)` 和 `(457,y457)→(459,218)`，
+    否则底角会出现"灰墙直落、没有蓝线"。
+  - 不要叠加"逐列纯蓝补点"：官方 GD 是平滑抗锯齿线，补点会产生台阶感（已实测更差）。
+- 均值横线 `#f381b9`，`y = round(218 - mean*sc)`。
+- **不做**：底部 19 行裁切（官方对无栏图也无条件裁，但用户确认自己的图不带黑条，裁切会让
+  正常图整体偏矮约 30%，已整体移除 `detectBarH`）；不做端点 0.65% 门槛（单样本过拟合，已回退）；
+  不复刻官方锯齿。
+
+**残差现状**：12 张真实样本平均 MAE ≈1.3–1.7px；无栏原图 d5689 仍差约 10%（官方无条件裁 19 行
++ ImageMagick 解码差异，属已知且用户已接受的口径外差异，不要再试图修）。
+
+### 5.2 RGB 三通道直方图（`jhSeries` / `jhRender`，第 1213 行起）
+
+- 460×220；横轴 `pos = (x - 3 + 1.85)/1.788 - 0.5`，相邻档插值。
+- **三层堆叠面积，不是嵌套 max**：底=B、中=B+G、顶=B+G+R。
+- 填充 `#ff6666` / `#80b133` / `#47628c`；顶边描边黑 / `#0000ff` / `#ffa500`。
+- `vmax = min(三通道总和峰值, N/18)`，超出切顶。
+- 数据源是**原始分辨率**，不是 1024 版。
+- 不带 `type=lum` 的官方接口出的就是这张图。
+
+### 5.3 除尘图（`buildDust` / `renderOfficial16` / `eqQ16`）
+
+- **几何**：先从源图**底部裁掉 19 个源像素**，再等比缩放到**宽恒 1024**。
+  （不是"缩放到 1024 再砍 10 行"——那只对 1920 宽的图碰巧成立，1024 宽的图会差一倍。）
+  官方对小于 1024 宽的图也会放大；本地 `tw = min(1024, S.W)` 不放大（避免无意义插值，
+  实际稿件都 ≥1024）。
+- **精度**：全链路 Q16（缩放中间值、65536 桶直方图、65536 项 LUT），最后转 8 位，
+  转 8 位用 `ScaleQuantumToChar` 式**整数截断**（不能四舍五入，否则整体偏 +0.5）。
+- **映射**：`LUT[q] = round(65535 * CDF[q] / N)`，CDF **含当前档**；三通道各自独立均衡。
+- **顺序**：先缩放、后均衡（反过来 MAE 10.1 vs 7.3）。
+- 缩放用自写可分离 **Lanczos3**（canvas 的双线性差很多，是"发糊"的历史主因）。
+- 默认 LUT 作用在全分辨率像素上（色调同官方、细节不丢）；勾「严格 1:1」才把输出也缩到 1024。
+- 输出 JPEG 用 **q92 + 4:4:4**（从官方量化表反推），这是残差 MAE 3–5 的来源，已到噪声底。
+
+### 5.4 地平线 / 居中（叠加层几何）
+
+- Horizon：纯色 `#FFFF00`、1px、**不透明无抗锯齿**方格，间距 **25px**、左上偏移 **1px**；
+  1024 宽 → 41 条竖线（1,26,…,1001）。底图是 `mode=none` 的原图，不是均衡图。
+- Center：1px 淡黄外框，中央框在 1024 基准下为 `cx±275 / cy±150`（= 550×300），
+  四边贯穿整幅（3 竖 3 横）+ 框内中心十字。旧版用 53.7%×57.1% 比例框是错的，已改。
+- 地平线角度检测是**本地增强**（官方不给角度）：梯度投票在浅角度会被栅格台阶吞掉，
+  必须用 Hough 累积 `(θ, ρ)`，θ∈±12° step 0.1°，取每个 θ 的 max(ρ) 得分，再抛物线插值细化。
+
+### 5.5 官方接口行为矩阵（复用到别的项目也有效）
+
+| 接口 | 参数 | 登录 | 返回 | 备注 |
+|---|---|---|---|---|
+| `members/histogram.php` | `photo=<公网直链>` | ❌ 不需要 | 460×220 PNG（RGB 三层） | 加 `&type=lum` 出亮度版；`type` 只认 lum，其他值静默回落 |
+| `members/procimages.php` | `url=<公网直链>&mode=eq` | ❌ 不需要 | 1024 宽 JPEG（均衡） | 有效 mode：`eq` / `center` / `hori` / `none`，其余回落原图 |
+| `members/showphotoinfo.php` | `loc=rej&type=0&photo=<直链>` | ✅ **需要登录** | 官方除尘弹窗 | 未登录直接跳 Login，**这就是除尘无法自动化的原因** |
+| `addphotos/` | — | ✅ | 投稿页 | 硬条件原文在此 |
+
+**Cloudflare 硬约束（踩过多次，别再试）**：
+
+- 只放行**顶层导航**。页面内 `<img>` / `fetch` / XHR 一律 403（含同源 referer、Safari UA 伪装）；
+  `curl` 伪造全套头也是 403（TLS 指纹）。→ **页内永远拿不到官方图像素**，只能开新标签页。
+- `histogram.php` 只认 **jpg/png**；webp 直接返回 "Error loading image"。会跟随 301/302。
+- 程序化取字节的唯一稳法：headless Chrome + CDP 顶层导航 + `Network.getResponseBody`
+  （现成脚本 `jetphotos-tools/jp_net.js`）。
+- 纯色小图可以用 `data:image/jpeg;base64` 直接喂 `histogram.php`，绕开图床，适合做受控实验。
+
+---
+
+## 6. 上传中转（唯一外部依赖）
+
+**为什么需要**：官方接口要它自己去下载图片，而免费图床全灭（境外被墙；picui.cn 强制转 webp，
+官方读不了）。所以本地照片必须先落到一个"原样保存 + 公网可读"的地方。
+
+**现状**：
+
+| 项 | 值 |
+|---|---|
+| 代码 | `jp-relay/server.js`（纯 `http` 模块，零依赖，约 185 行） |
+| 接口 | `POST /up`（body 为图片原始字节，`Content-Type: image/*`）→ `{ok,url,bytes}`；`GET /i/<id>.<ext>` 回吐；`GET /health` |
+| 限制 | 单张 48MB；TTL 1 小时自动清理；不做任何转码 |
+| 部署 | 应用 `临时图片校验`，appId `wbapp_Jv3ChKIyXsCPJjYhB73bdU`，localDir = `jp-relay` |
+| 域名 | `https://jp-img-check.app.workbuddy.host` |
+| sharecode | `EBQ2IOYQEW`（**图片路径缺它会 403**） |
+| 前端常量 | `index.html` 第 1623–1631 行：`OFF_UP_ORIGIN` / `OFF_UP_SC` |
+
+**两个已修的坑（改服务端时别退回去）**：
+
+1. 平台反代**不透传 Host**，服务端自拼的 URL 会变成 `127.0.0.1`。
+   → 客户端只用响应里的 `pathname`，用常量 origin 重拼（`offPublicUrl`）。
+2. 平台分享站的**图片路径必须带 `?sharecode=`**，否则 403。
+
+**运维**：
+
+- 沙箱空闲会休眠，**冷启动第一个请求常 502 / 连接中断**。前端已做 4 次重试（1.5/3/6s）
+  + `/health` 探测 + 面板状态行，不要因为"偶发失败"再去改这份逻辑。
+- 若重试多次仍不通（十几秒以上），说明沙箱被**回收**：重新发布 `jp-relay` 即可
+  （`localDir` 必须仍是 `jp-relay`）。发布后 `./check.sh relay` 应立刻 200。
+- 上传耗时实测（curl）：778KB≈1.4s / 4.1MB≈4.8s / 12.5MB≈18.8s。大图慢是正常的，UI 有进度条。
+- **本机不需要常驻 `node server.js`**，线上跑的是云端沙箱；本地起服务只用于改代码时调试。
+
+---
+
+## 7. 已知坑（按踩坑频率排序）
+
+1. **改了代码但用户看不到** → ①先看是不是旧标签页/缓存；②让他打开 `图片试车台.html`（新文件名
+   绕缓存）；③在面板上加可见版本标记。**不要继续改算法**——历史上为此白改了两轮。
+2. **坐标系错位导致"发糊"** → `draw()` 用 `S.W/S.H`（原图尺寸）去画 1024 宽的除尘图，被拉伸 4 倍。
+   跨分辨率比较梯度指标没有意义，必须在同一输出尺寸下比。
+3. **canvas 零长度子路径不渲染** → `moveTo` 后没有 `lineTo` 的段整段消失，表现为"灰填充有高度、
+   蓝线没了"。描边与填充的锚定范围必须同口径。
+4. **1px 抗锯齿线在缩放显示下像"断线"** → 官方 GD 是平滑线，我们的 canvas 也是平滑线；
+   观感差异多数是缩放导致，不要加补点（会变成台阶）。
+5. **`node xx.js | head -1` 会 SIGPIPE 杀掉脚本**，后续输出全丢，还会留下陈旧文件被误当新结果。
+   对比数据前先确认文件时间戳。
+6. **不要重新发布 `jp-ctl` / `jp-host` / `jp-host2`**：它们和 `jp-relay` 是**同一个应用**的不同
+   快照，发布其中一个会把当前内容整体替换掉——发 `jp-ctl` 就会让中转消失、上传功能全挂。
+   需要临时图床时，另建应用/另用域名。
+7. **webp 一定失败**：官方 "Error loading image"。前端已限制，但别试图"上传后自动转码"，
+   转码会改变直方图统计（原始字节必须原样送）。
+8. **官方除尘图无法自动取**：`showphotoinfo.php` 要登录。只能"上传 → 开官方页 → 手动把图拖回"。
+   别再去猜 `dust.php` / `equalize.php` / `checkdust.php`，全部 404 或落地页。
+9. **单样本调参必然过拟合**：历史上 0.65% 端点门槛、1.04 缩放系数、mx×0.975 都是这么翻车的。
+   任何参数改动至少跑 10 张多样化样本，且要求"零变差"。
+10. **官方直方图的 `type` 参数只认 `lum`**：传 dust/equalize/rgb 都静默回落，不要据此判断"接口变了"。
+
+---
+
+## 8. 接手第一小时清单
+
+1. `./check.sh`，确认四项全绿（若中转失败，先按第 6 节重新发布 `jp-relay`，别急着改前端）。
+2. `open jetphotos-tools/index.html`，用 `test-images/A_strip19_big.jpg` 走一遍 `1`–`7`，
+   尤其确认 Official 面板能：上传 → 新标签打开官方直方图 → 拖回 → 主画面上下对比。
+3. 读 `.workbuddy/memory/2026-12-03.md` 的 379–415 行（lum-v6 与官方向工具的最终结论）。
+4. （建议）`git init` 并把 `*.png`、`jp-ctl/`、`jp-host*/`、实验脚本加进 `.gitignore`——
+   目前**没有版本控制**，这是最大的工程风险。
+5. 问用户一句：这次接手的目标是「继续做 LR/ACR 集成」还是「继续打磨官方一致性」？两条路差别很大。
+
+---
+
+## 9. 待办与路线图
+
+### P0（用户已提出、尚未执行）· 桌面壳，接 Lightroom
+
+**结论已做过可行性分析，方案是 Electron**：
+
+- LR Classic 的「在其他应用程序中编辑」**只输出 TIFF/PSD/PSB，没有 JPEG 选项**；而官方接口只吃
+  jpg/png。所以必须走 **`导出 > 后期处理 > 在[外部编辑器]中打开`**（这条给的是导出的 JPEG），
+  不要走"编辑副本"。
+- Lr 云端版只有「在 Photoshop 中编辑」，ACR 没有外部编辑器入口 → 这两者只能"导出到监视文件夹"。
+- 浏览器页面**读不到传入的文件路径**（file:// 下 fetch 被禁），必须套壳。壳只需：
+  `argv/open-file 拿路径 → 读字节 → new File([...]) → loadFile(f)`，**六个工具的核心逻辑一行不用改**。
+- 难点只有一个：`loadFile` 已保留 `S.rawFile`，能直接喂中转，这点已就绪。
+- 工作量：P0 Electron 壳 ≈1 天；P1 监视文件夹 + 图标 + 最近文件 ≈1 天；P2 签名公证 + Windows ≈1–2 天。
+
+### P1 · 官方一致性收尾
+
+- 无栏原图（d5689 类）仍有约 10% 整体高度差，成因是官方无条件裁 19 行 → 用户已接受，**不要动**。
+- 除尘图最后一步（官方页 → 拖回）是**手工的**，因为 Cloudflare 只放行顶层导航。
+  除非能拿到登录态 Cookie，否则无法自动化；已向用户说明。
+
+### P2 · 可选增强
+
+- Official 面板支持粘贴"照片 ID"（论坛里的官方链接额外带 `id=`）。
+- 直方图对比页（`直方图对比-10张.html`）做成可重新生成的脚本，而不是一次性产物。
+
+---
+
+## 10. 资料索引
+
+| 内容 | 位置 |
+|---|---|
+| 三天完整研究日志（含所有失败路径） | `.workbuddy/memory/2026-12-02.md` / `2026-12-03.md` / `2026-12-04.md` |
+| 官方 vs 本工具 10 图对比 | `jetphotos-tools/直方图对比-10张.html` |
+| 主画面对比截图 | `jetphotos-tools/主画面对比-直方图.png`、`主画面对比-除尘.png` |
+| 抓官方图片字节 | `jetphotos-tools/jp_net.js`（CDP + Network.getResponseBody） |
+| A/B 渲染对比 | `jetphotos-tools/hist_ab.js`、`hist_formula.js` |
+| 拟合 vmax / 亮度公式 | `jetphotos-tools/lum_fit*.py`、`lum_vmax.py`、`lum_bins*.py` |
+| 受控测试图 | `jetphotos-tools/test-images/`（A=底部 19 行另有内容，B=纯色） |
+| 发布记录 | `.workbuddy/applications.yaml` |
+
+---
+
+## 11. 变更简史
+
+| 阶段 | 结果 |
+|---|---|
+| 2026-12-02 | 确认官方五个工具是**服务端出图**（`procimages.php` / `showphotoinfo.php`），前端无算法可抄；按算法重写本地版 |
+| 2026-12-03 上午 | 除尘图定案：裁 19 行 + 1024 + Q16 + CDF 含当前档；"发糊"真因是坐标系 |
+| 2026-12-03 下午 | 破出 `histogram.php` 公开接口，RGB/亮度两版画法完全反解 |
+| 2026-12-03 晚 | 直方图描边反复五轮（跨度→并集→边缘闭合），最终口径 `lum-v4/v5`；一度全面回退初版 |
+| 2026-12-03 夜 | `lum-v6`：撤回中段修正 + **vmax 去掉 ×1.07**（10 张实拍实证） |
+| 2026-12-04 凌晨 | 新增第 7 工具 Official；改为"本地上传一键取"；自建 `jp-relay` 中转，端到端 MAE 0.000 |
+| 2026-12-04 上午 | 修复上传失败（沙箱休眠）：自动重试 + 健康探测 |
+| 2026-12-04 下午 | 主画面「官方 / 本工具」上下对比层；除尘侧也接入官方图获取 |
+| 2026-12-04 16:50 | 交接：新增 `check.sh` + `smoke.js`，本文档 |
+| 2026-12-04 20:10 | **定名 `JETPHOTOS本地工具箱`**：改页面标题、顶栏品牌、说明面板版本行；缓存绕行副本改名为 `JETPHOTOS本地工具箱.html`；文档与脚本注释同步。线上应用名与目录名刻意不动（见 0.1） |
+| 2026-12-06 12:08 | **更名 `图片试车台`**：同步更新页面标题、顶栏品牌、Electron `productName`/`CFBundleName`、副本 `图片试车台.html`、`check.sh` 与 macOS 应用 `/Applications/图片试车台.app` |
+| 2026-12-15 | **上线下载站**：`download-site/`（GitHub Pages + WorkBuddy 托管）；安装包 `jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg` 发布到 GitHub Release，并在 WorkBuddy 托管页内置镜像直链；见第 12 节 |
+
+---
+
+## 12. 下载站与发布页（2026-12-15）
+
+### 12.1 目录位置
+
+| 路径 | 内容 |
+|---|---|
+| `download-site/` | 下载站源码，**独立 git 仓库**（remote `https://github.com/VicleeU/jetphotos-local-toolbox.git`，分支 `main`）；已加入本仓库 `.gitignore`，不作为父仓库内容提交 |
+| `download-site/index.html` | 唯一主页面（瑞士航电风格：首屏 → 检查位 → 本地审图口号 → 快速检查/快捷上传两张宣传图 → 下载） |
+| `download-site/local.html` | 极简跳转桩（meta refresh + JS → `./#local`，`noindex`），兼容旧次页链接 |
+| `download-site/assets/` | `app-preflight.jpg`（首屏真机截图 2400×1500）、`feature-check.jpg`（灰尘检查）、`feature-upload.jpg`（上传弹窗，示范照片为 一张用户自拍的示范照片（`DSC_0510J.jpg`））、`icon-180.png`、`icon-64.png`、`og.jpg` |
+| `download-site/dl/` | `jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`（133 MB，139,292,573 B）与 `.sha256`；**不进 GitHub**（`.gitignore` 的 `dl/`），只随 WorkBuddy 发布上传 |
+| `liquid-glass-proposal/` | 晴空琉璃 Liquid Glass 2.0 设计提案（`index.html` + `assets/`）；仅提案稿，应用内已落地样式在 `jetphotos-tools/index.html` 的 `html[data-theme="clear-daylight"]` 相关 CSS/脚本 |
+
+> 原 WorkBuddy 工作区 `<workspace-2026-12-15>/` 内仍留有一份相同副本；今后以本目录 `download-site/` 为准。
+
+### 12.2 安装包构建与发布
+
+- 打包脚本：`jp-desktop/scripts/build-dist.sh`（`cd jp-desktop && npm run build:dist`）→ 生成 `dist/jetphotos-local-toolbox-<ver>-macOS-arm64.dmg` + `.sha256`；仅 arm64（Apple Silicon），macOS 11+，Electron 35.7.5，ad-hoc 签名（无 Developer ID）。
+- 当前版本 v1.0.0，DMG SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`。
+- 发版流程：脚本产出 → 传 GitHub Release `v1.0.0`（资产名保持 ASCII）→ 复制 DMG 与 `.sha256` 到 `download-site/dl/` → 推送 `main`（触发 Pages）→ 在 WorkBuddy 里重新发布 `download-site/`（同目录复用同一应用，链接与分享码不变）。
+
+### 12.3 两个发布地址
+
+| 站点 | 地址 | 下载按钮指向 |
+|---|---|---|
+| GitHub Pages | `https://vicleeu.github.io/jetphotos-local-toolbox/`（源：`main` 根目录，含 `.nojekyll`） | GitHub Release 资产 `releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg` |
+| WorkBuddy 托管 | `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB`（裸链无分享码 403；管理入口「设置—数据管理—应用」） | 随站点托管的 `dl/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`，脚本自动续上当前 `?sharecode=` |
+
+- 两站 `index.html` 是同一份文件；文件末尾脚本判断 `location.hostname` 匹配 `workbuddy.host` 时才把 `a.btn-dl` 改指向 `dl/` 并加 `download` 属性，其余站点保持 GitHub Release 链接。
+- 首页 CTA「下载 macOS 版」为页内锚点 `#download`；真正触发下载的是下载卡里的「下载 DMG 133 MB ↓」（`a.btn-dl`）。
+- 首次打开提示（Gatekeeper）：下载卡内三步说明 + `xattr -dr com.apple.quarantine /Applications/图片试车台.app`。
+- 已知限制：国内不挂 VPN 直连 GitHub Release 可能很慢/失败（WorkBuddy 页已走自有托管镜像）；如需进一步优化可把 DMG 放腾讯云 COS / 阿里云 OSS + CDN 并替换按钮地址。
+
+---
+
+## 13. 开源仓库（2026-12-16）
+
+- 仓库：`https://github.com/VicleeU/jetphotos-local-toolbox`，许可证 **AGPL-3.0-only**（全文见 `LICENSE`）。
+- 仓库根目录同时托管下载页（GitHub Pages 使用根 `index.html`），应用源码位于 `jetphotos-tools/`、`jp-desktop/`、`jp-relay/`、`jp-train/`。
+- 不随仓库分发：`jp-desktop/node_modules/`、`jp-desktop/dist/`、`jp-train/` 的训练数据/权重/虚拟环境、`download-site/dl/` 镜像 DMG、实验抓取图片及宣传片渲染产物。
+- 第三方组件与数据来源见 `NOTICE`；贡献方式见 `CONTRIBUTING.md`。

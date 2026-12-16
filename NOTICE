@@ -1,0 +1,67 @@
+图片试车台 · JetPhotos Local Toolbox
+Copyright (C) 2026 VicLee
+
+This project is licensed under the GNU Affero General Public License v3.0 only
+(AGPL-3.0-only). See LICENSE for the full license text.
+
+Unless otherwise stated, all source code, documentation, screenshots and design
+assets in this repository are distributed under the same license.
+
+--------------------------------------------------------------------------------
+THIRD-PARTY COMPONENTS AND DATA
+--------------------------------------------------------------------------------
+
+1. Electron (MIT License)
+   https://github.com/electron/electron/blob/main/LICENSE
+   Used as the desktop application runtime.
+
+2. electron-builder (MIT License)
+   https://github.com/electron-userland/electron-builder
+   Used as a development-time packaging tool.
+
+3. Chromium (BSD-style license)
+   https://www.chromium.org/
+   Bundled inside Electron.
+
+4. Ultralytics YOLO11 (AGPL-3.0)
+   https://github.com/ultralytics/ultralytics
+   The CoreML model `jp-desktop/native/jp-pose.mlmodelc` is derived from a
+   YOLO11s-Pose model trained with Ultralytics tooling by the scripts under
+   `jp-train/` (see `train_pose_v2.py`). The training scripts depend on the
+   `ultralytics` package. These parts are subject to AGPL-3.0; redistribution
+   of this project as a whole under AGPL-3.0-only is compatible with that.
+   If you intend to use the project under terms other than AGPL-3.0, or need a
+   non-AGPL license for the pose model, you must remove the YOLO-derived model,
+   retrain a replacement, or obtain a commercial license from Ultralytics.
+
+5. Apple system frameworks (Vision, CoreML, CoreImage, CoreGraphics, ImageIO,
+   Foundation) are provided by macOS at runtime and are not redistributed by
+   this repository.
+
+6. Airport coordinates
+   `jp-desktop/data/airports-icao.json` is a derived subset prepared from
+   OurAirports data (public domain):
+   https://ourairports.com/data/
+
+7. JetPhotos online services
+   The app contains optional client-side code that accesses publicly reachable
+   JetPhotos endpoints (`histogram.php`, `procimages.php`, `showphotoinfo.php`)
+   for the optional official-comparison and upload features. This project is
+   not affiliated with, endorsed by, or sponsored by JetPhotos. "JetPhotos" is
+   a trademark of its respective owner and is used here only to describe
+   compatibility and purpose. No JetPhotos source code or official assets are
+   included in this repository.
+
+8. Sample media
+   Training datasets, scraped/source photographs, and third-party fonts are
+   NOT included in this repository. Screenshots in `assets/` show the author's
+   own application and a photograph taken by the author.
+
+--------------------------------------------------------------------------------
+WARRANTY DISCLAIMER
+--------------------------------------------------------------------------------
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.

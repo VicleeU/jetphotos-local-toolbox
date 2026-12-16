@@ -1,13 +1,22 @@
-# 图片试车台 · 下载页
+# 图片试车台 · JetPhotos Local Toolbox
 
-图片试车台，JetPhotos 本地审图工具。仅支持 macOS / Apple Silicon。
+> 把 JetPhotos 官方审图工具，放在本地。告别网络不稳定的困扰。
+> Put the JetPhotos pre-submission review tools on your own machine — no more flaky network.
 
-- 下载页：https://vicleeu.github.io/jetphotos-local-toolbox/ （含「快速检查」「快捷上传」「本地审图说明」板块）
-- 最新版本：v1.0.0（页面以金色 V1.0.0 徽标标注）
-- 支持系统：macOS 11 及以上，仅支持 Apple Silicon（M 系列）；Intel Mac 暂不支持
-- Windows 版：待开放
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)
 
-## 安装
+**非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
+
+## 中文简介
+
+**图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
+
+- **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
+- **安装包**：macOS 11+ / Apple Silicon（M 系列），[GitHub Release v1.0.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)，DMG 约 133 MB；Windows 版待开放
+- **问题反馈**：[GitHub Issues](https://github.com/VicleeU/jetphotos-local-toolbox/issues)
+
+### 安装
 
 1. 打开 DMG，将「图片试车台」拖入「Applications / 应用程序」。
 2. 先双击一次；若提示无法验证，打开「系统设置 → 隐私与安全性」，点「仍要打开」。
@@ -17,17 +26,134 @@
 xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
-## 安装包
-
-`jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`（133 MB）
-
-GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.app.workbuddy.host`）的下载按钮自动改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进 GitHub 仓库）。
-
-## 校验
-
+安装包：`jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg`（133 MB）
 SHA-256：`7f96994a0471480130e56d6b147ccf2fa7ea1a7a95380cdbb72099869e511049`
 
-## 说明
+> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）的下载按钮会自动改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。
 
-- 非 JetPhotos 官方工具。
-- 图片默认在本机处理；官方直方图获取与上传功能需联网访问对应网站。
+### 功能
+
+| 功能 | 说明 |
+|---|---|
+| 除尘 | 复刻官方灰尘检查：Q16 直方图均衡 + Lanczos3 缩放，放大 CMOS 灰尘与污点；桌面端带 AI 除尘点识别 |
+| 亮度直方图 | 460×220 官方口径直方图，含峰值截断与均值线 |
+| RGB 三通道直方图 | 三层堆叠面积图，复刻官方配色与几何 |
+| 地平线 | 官方 25px 黄色方格网叠加 + 本地 Hough 倾斜角检测 |
+| 居中 | 官方 550×300 中央参考框 + 主体包围盒偏移；桌面端支持自动找机身主体（Apple Vision + CoreML） |
+| 预检 | 投稿硬条件（JPG、体积、长边/短边/宽度限制）与曝光、对比度提示 |
+| 官方图比对 | 联网上传原图 → 调用官方直方图/叠加图接口 → 拖回本地逐像素比对 |
+| 原尺寸 | 1:1 查看细节 |
+| 快捷上传（桌面端） | 一键直达 JetPhotos / Planespotters 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC |
+| 统计台（桌面端） | 独立窗口的 JetPhotos 摄影师统计面板，支持离线快照与 FR24 实时航班 |
+| 主题 | 瑞士航电（默认）、晴空琉璃等界面主题 |
+
+> 本项目不包含官方源代码或官方素材；接口行为与参数均来自公开页面与自身实测样本的回归标定。
+
+## English Overview
+
+**JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel.
+
+- **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
+- **Release**: [v1.0.0 for macOS 11+ on Apple Silicon](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0) (DMG, ~133 MB). Windows build is not available yet.
+- **Stack**: a dependency-free single-file HTML/Canvas core, wrapped in an Electron shell with separate upload and stats windows, plus a Swift/CoreML helper for subject, dust and registration detection.
+- **License**: [AGPL-3.0-only](LICENSE).
+- **Disclaimer**: Not affiliated with, endorsed by, or sponsored by JetPhotos. Use at your own risk; the final decision always belongs to JetPhotos reviewers.
+
+## 仓库结构 / Repository Layout
+
+仓库根目录同时托管**下载页**（GitHub Pages 使用根 `index.html`）与完整应用源码：
+
+```text
+.
+├── index.html                  # 下载页（GitHub Pages 首页）
+├── assets/                     # 下载页图片资源
+├── local.html                  # 旧次页跳转桩
+├── jetphotos-tools/
+│   ├── index.html              # 核心应用：单文件 HTML/Canvas 审图工具
+│   ├── 图片试车台.html          # 与 index.html 字节一致的缓存绕行副本
+│   └── smoke.js                # 无头浏览器 UI 冒烟测试
+├── jp-desktop/                 # Electron 桌面壳
+│   ├── main.js / preload.js    # 主进程与 preload 白名单桥
+│   ├── jp-upload/              # 快捷上传（独立窗口 + CDP 原文件挂载）
+│   ├── jp-stats/               # 统计台（独立窗口 + 注入引擎）
+│   ├── jp-history/             # 拍摄位置历史推断（离线）
+│   ├── data/airports-icao.json # 民用机场坐标库（源自 OurAirports）
+│   ├── native/                 # Swift 原生识别工具 + 4 个 CoreML 模型
+│   └── scripts/                # 打包后处理与 DMG 构建脚本
+├── jp-relay/                   # 官方图比对用的临时上传中转（零依赖 Node）
+├── jp-train/                   # 模型训练与数据准备脚本（不含数据集）
+├── check.sh                    # 语法 / 中转 / UI 冒烟 / 副本一致性自检
+├── HANDOVER.md                 # 技术交接文档：官方口径档案与踩坑记录
+├── LICENSE                     # AGPL-3.0-only
+├── NOTICE                      # 第三方组件、数据来源与声明
+├── CONTRIBUTING.md             # 贡献指南
+└── SECURITY.md                 # 安全说明
+```
+
+## 本地运行 / Run Locally
+
+**直接运行核心工具（无需构建）：** 双击 `jetphotos-tools/index.html`，或直接访问下载页。
+
+**运行桌面端（开发模式）：**
+
+```bash
+cd jp-desktop
+npm install
+npm start
+```
+
+**构建 macOS 应用与 DMG（仅 Apple Silicon）：**
+
+```bash
+cd jp-desktop
+npm run build:mac     # 生成 dist/mac-arm64/图片试车台.app，ad-hoc 签名并安装到 /Applications
+npm run build:dist    # 生成 dist/jetphotos-local-toolbox-<version>-macOS-arm64.dmg 与 .sha256
+```
+
+> 脚本默认使用 npmmirror 的 Electron 镜像；如在其他网络环境，可去掉脚本中的 `ELECTRON_MIRROR` / `ELECTRON_BUILDER_BINARIES_MIRROR`。
+> 当前发布包只做 ad-hoc 签名、未做 Apple 公证：首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」，或执行 `xattr -dr com.apple.quarantine /Applications/图片试车台.app`。
+
+**重新编译原生识别工具：**
+
+```bash
+cd jp-desktop/native
+swiftc -O -framework Foundation -framework Vision -framework CoreML -framework CoreImage \
+  -framework CoreGraphics -framework ImageIO jp-vision.swift -o jp-vision
+```
+
+**运行自检：**
+
+```bash
+./check.sh            # 全部检查（其中 relay 检查依赖线上中转服务）
+./check.sh syntax     # 仅检查 index.html 内联脚本语法
+./check.sh ui         # 仅运行无头 UI 冒烟（需要 Chrome/Chromium，可用 JP_CHROME 指定）
+./check.sh copy       # 仅校验两份 HTML 副本一致
+```
+
+每次修改 `jetphotos-tools/index.html` 后请同步副本：
+
+```bash
+cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
+```
+
+## 技术说明 / How It Works
+
+- 核心算法、官方口径参数与实测依据见 [`HANDOVER.md`](HANDOVER.md)。
+- 桌面端采用 `contextIsolation: true`、`nodeIntegration: false`，渲染层能力全部经 `preload.js` 的 `contextBridge` 白名单暴露；外部链接一律交给系统浏览器。
+- 上传窗口与统计台使用独立持久化会话分区；账号凭据仅保存在本机并由 Electron `safeStorage` 加密。详细安全边界见 [`SECURITY.md`](SECURITY.md)。
+
+## 许可证 / License
+
+本项目以 **GNU Affero General Public License v3.0 only（AGPL-3.0-only）** 授权，全文见 [`LICENSE`](LICENSE)。第三方组件与数据来源见 [`NOTICE`](NOTICE)。
+
+This project is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+## 贡献 / Contributing
+
+欢迎提交 Issue 反馈问题与建议。当前采用维护者主导模式：PR 请先开 Issue 讨论，优先接受 bug 修复、文档与小范围改进；功能类改动建议先 fork。详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
+## 免责声明 / Disclaimer
+
+- 本项目为个人开源项目，**非 JetPhotos 官方工具**，与 JetPhotos 及其关联方无任何关系。
+- 部分功能需要联网访问 JetPhotos 公开接口，请遵守目标网站的使用条款并保持合理请求频率。
+- 软件按“现状”提供，不附带任何担保；使用本工具不保证投稿通过审核。

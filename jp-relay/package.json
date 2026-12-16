@@ -1,0 +1,15 @@
+{
+  "name": "jp-hist-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JETPHOTOS本地工具箱 · 上传中转（为官方直方图/除尘图接口提供可公开读取的原图）",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VicleeU/jetphotos-local-toolbox.git"
+  },
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

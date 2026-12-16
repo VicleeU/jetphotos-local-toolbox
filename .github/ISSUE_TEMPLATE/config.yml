@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题私下报告 / Report a security issue privately
+    url: https://github.com/VicleeU/jetphotos-local-toolbox/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全漏洞与敏感信息。
+  - name: 下载页 / Download page
+    url: https://vicleeu.github.io/jetphotos-local-toolbox/
+    about: 获取最新安装包与使用说明。

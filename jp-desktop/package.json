@@ -1,0 +1,115 @@
+{
+  "name": "jetphotos-local-toolbox",
+  "productName": "图片试车台",
+  "version": "1.0.0",
+  "description": "JetPhotos 投稿前本地自检桌面工具箱（支持 Lightroom 导出联动）",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VicleeU/jetphotos-local-toolbox.git"
+  },
+  "homepage": "https://vicleeu.github.io/jetphotos-local-toolbox/",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dir && codesign --force --deep --sign - 'dist/mac-arm64/图片试车台.app' && npm run install:mac",
+    "install:mac": "rm -rf '/Applications/图片试车台.app' '/Applications/JETPHOTOS本地工具箱.app' && ditto 'dist/mac-arm64/图片试车台.app' '/Applications/图片试车台.app'",
+    "build:dmg": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dmg",
+    "build:dist": "bash scripts/build-dist.sh"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jetphotos.local-toolbox",
+    "productName": "图片试车台",
+    "electronLanguages": [
+      "zh_CN",
+      "en"
+    ],
+    "afterPack": "./scripts/after-pack.js",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "jp-stats/index.js",
+      "jp-upload/index.js",
+      "jp-history/index.js",
+      "data/airports-icao.json",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../jetphotos-tools/index.html",
+        "to": "index.html"
+      },
+      {
+        "from": "native/jp-vision",
+        "to": "jp-vision"
+      },
+      {
+        "from": "native/jp-pose.mlmodelc",
+        "to": "jp-pose.mlmodelc"
+      },
+      {
+        "from": "native/jp-dust.mlmodelc",
+        "to": "jp-dust.mlmodelc"
+      },
+      {
+        "from": "native/jp-dust-refiner.mlmodelc",
+        "to": "jp-dust-refiner.mlmodelc"
+      },
+      {
+        "from": "native/jp-dust-refiner-v14.mlmodelc",
+        "to": "jp-dust-refiner-v14.mlmodelc"
+      },
+      {
+        "from": "jp-stats/engine/jp-stats-engine.js",
+        "to": "jp-stats/jp-stats-engine.js"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.photography",
+      "icon": "build/icon.icns",
+      "target": [
+        "dir"
+      ],
+      "identity": null,
+      "extendInfo": {
+        "CFBundleDisplayName": "图片试车台",
+        "CFBundleName": "图片试车台",
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "JPEG Image",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.jpeg"
+            ],
+            "CFBundleTypeExtensions": [
+              "jpg",
+              "jpeg",
+              "jpe"
+            ]
+          },
+          {
+            "CFBundleTypeName": "PNG Image",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.png"
+            ],
+            "CFBundleTypeExtensions": [
+              "png"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
