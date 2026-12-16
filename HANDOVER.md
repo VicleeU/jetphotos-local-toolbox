@@ -557,3 +557,9 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 
 - `index.html` Windows 卡片主按钮（`a.btn-dl[data-dl="win-setup"]`）文案「下载 Win 版」→「下载 Setup」，右侧 171 MB ↓ 与下载地址、SHA-256 不变；首屏快捷按钮仍为「下载 Win 版 · Windows x64 ↓」。
 - commit `5cfdf71`，`main` 与 tag `v1.0.0` 同步移动；GitHub Pages 自动刷新，WorkBuddy 托管页重发（链接不变）。
+
+## 20. GitHub Pages 下载量并入统计
+
+- 新增 `go.html`（WorkBuddy 托管域 `/go.html?p=mac|win`）：同源加载云 SDK，向 `download_events` 插入 `{platform}` 后 `location.replace` 到对应的 GitHub Release 资产；只接受 `mac` / `win` 两个固定目标（不接受任意跳转参数），1.5 秒超时兜底仍会跳转；无 JS 时提供手动下载链接。
+- `index.html`：在 GitHub Pages（`*.github.io`）上把所有 `a[data-dl]` 的 `href` 改为 `https://jetphotos-toolbox.app.workbuddy.host/go.html?p=mac|win`（原 Release 直链保留在 `go.html` 内）。托管域页面仍直接写库，不经过 `go.html`，不会重复计数。
+- 计数口径：`download_events` 两站汇总，均为点击次数、匿名可写不去重。GitHub Pages 受跨域限制无法读取云端计数，卡片下方计数只在 WorkBuddy 托管页展示。

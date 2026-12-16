@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>正在准备下载 · 图片试车台</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(1200px 600px at 50% -10%, #1b2430 0%, #07090c 60%);
+    color: #e9eef5; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    padding: 24px;
+  }
+  .box {
+    width: 100%; max-width: 420px; text-align: center; padding: 36px 28px;
+    background: rgba(17, 22, 29, .86); border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  }
+  .ring {
+    width: 38px; height: 38px; margin: 0 auto 18px; border-radius: 50%;
+    border: 3px solid rgba(245, 197, 24, .22); border-top-color: #f5c518;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  h1 { margin: 0 0 8px; font-size: 18px; font-weight: 650; letter-spacing: .2px; }
+  p { margin: 0 0 20px; font-size: 13px; line-height: 1.6; color: #9aa7b8; }
+  a.manual {
+    display: inline-block; padding: 10px 18px; border-radius: 10px;
+    background: #f5c518; color: #0b0d10; font-weight: 650; font-size: 13px; text-decoration: none;
+  }
+  a.manual:hover { background: #ffd43b; }
+  .back { display: block; margin-top: 16px; font-size: 12px; color: #7d8a9b; text-decoration: none; }
+  .back:hover { color: #c9d3e0; }
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="ring" aria-hidden="true"></div>
+    <h1 id="title">正在准备下载…</h1>
+    <p id="hint">正在记录下载并跳转到 GitHub Release，请稍候。</p>
+    <a class="manual" id="manual" href="index.html" rel="noopener">若未自动开始，点这里下载</a>
+    <a class="back" href="index.html">返回下载页</a>
+  </main>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+(function(){
+  // 跨站下载计数中转页：GitHub Pages 的下载按钮先跳到本页（与云服务同源），
+  // 写入一条 download_events 后再跳到 GitHub Release 资产。只接受 mac / win 两个固定目标。
+  var targets = {
+    mac: 'https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg',
+    win: 'https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
+  };
+  var labels = { mac: 'macOS 版（Apple Silicon · DMG）', win: 'Win 版（Windows x64 · Setup）' };
+  var p = '';
+  try { p = new URLSearchParams(location.search).get('p') || ''; } catch (err) { p = ''; }
+  if (!Object.prototype.hasOwnProperty.call(targets, p)) { location.replace('index.html'); return; }
+
+  var target = targets[p];
+  var manual = document.getElementById('manual');
+  var title = document.getElementById('title');
+  var hint = document.getElementById('hint');
+  if (manual) manual.setAttribute('href', target);
+  if (title) title.textContent = '正在准备下载 ' + labels[p] + '…';
+
+  var jumped = false;
+  function go() {
+    if (jumped) return;
+    jumped = true;
+    location.replace(target);
+  }
+
+  var CLOUD_CONFIG = {
+    endpoint: 'https://jetphotos-toolbox.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_hAGeg4DPtPANZrHqcXVZqr_vR1JJUw5dOzcV0dcrEEPrkA72BH9Fxb'
+  };
+  var inserted = false;
+  function record() {
+    if (inserted) { go(); return; }
+    inserted = true;
+    var cloud = null;
+    try {
+      if (typeof WorkBuddyCloud !== 'undefined') cloud = WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CONFIG);
+    } catch (err) { cloud = null; }
+    if (!cloud) { go(); return; }
+    try {
+      cloud.database.from('download_events').insert({ platform: p }).then(function(res){
+        if (res && res.error && hint) hint.textContent = '下载记录未成功，仍将为你跳转到下载。';
+        go();
+      }).catch(function(){
+        if (hint) hint.textContent = '下载记录未成功，仍将为你跳转到下载。';
+        go();
+      });
+    } catch (err) { go(); }
+  }
+
+  // 记录失败/网络太慢也不卡住下载：最多等 1.5 秒
+  setTimeout(function(){
+    if (!jumped && hint) hint.textContent = '网络较慢，正在直接跳转到下载…';
+    go();
+  }, 1500);
+  record();
+})();
+</script>
+</body>
+</html>

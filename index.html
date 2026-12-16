@@ -699,6 +699,12 @@ button{font:inherit;color:inherit}
       a.setAttribute('href', 'dl/' + name + suffix);
       a.setAttribute('download', name);
     });
+  } else if(/(^|\.)github\.io$/i.test(location.hostname)){
+    // GitHub Pages 无法直接访问云服务（跨域），下载先经过托管域的 go.html 记一笔，再跳回 GitHub Release
+    document.querySelectorAll('a[data-dl]').forEach(function(a){
+      var p = a.getAttribute('data-dl') === 'mac' ? 'mac' : 'win';
+      a.setAttribute('href', 'https://jetphotos-toolbox.app.workbuddy.host/go.html?p=' + p);
+    });
   }
 
   // ===== Cloud service: download counter + feedback =====
