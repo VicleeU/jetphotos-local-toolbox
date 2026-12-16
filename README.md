@@ -8,8 +8,6 @@
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
-![主界面 · 投稿预检](assets/app-preflight.jpg)
-
 ## 中文简介
 
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
@@ -46,38 +44,22 @@ SHA-256：`9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
 
 | 功能 | 说明 |
 |---|---|
-| 除尘 | 复刻官方灰尘检查：Q16 直方图均衡 + Lanczos3 缩放，放大 CMOS 灰尘与污点；桌面端带 AI 除尘点识别 |
-| 亮度直方图 | 460×220 官方口径直方图，含峰值截断与均值线 |
-| RGB 三通道直方图 | 三层堆叠面积图，复刻官方配色与几何 |
-| 地平线 | 官方 25px 黄色方格网叠加 + 本地 Hough 倾斜角检测 |
-| 居中 | 官方 550×300 中央参考框 + 主体包围盒偏移；桌面端支持自动找机身主体（macOS：Apple Vision + CoreML；Windows：ONNX Runtime） |
-| 预检 | 投稿硬条件（JPG、体积、长边/短边/宽度限制）与曝光、对比度提示 |
-| 官方图比对 | 联网上传原图 → 调用官方直方图/叠加图接口 → 拖回本地逐像素比对 |
-| 原尺寸 | 1:1 查看细节 |
-| 快捷上传（桌面端） | 一键直达 JetPhotos / Planespotters 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC |
-| 统计台（桌面端） | 独立窗口的 JetPhotos 摄影师统计面板，支持离线快照与 FR24 实时航班 |
-| 主题 | 瑞士航电（默认）、晴空琉璃等界面主题 |
-| 检查更新（桌面端） | 设置 → 关于 / 菜单栏「检查更新…」：对照 GitHub Release 最新版本；GitHub 超时或失败自动回退 WorkBuddy 托管更新清单；发现新版本时在软件内展示更新日志，并可一键前往下载 |
+| **除尘**<br><img src="assets/feature-check.jpg" width="360"/> | 复刻官方灰尘检查：Q16 直方图均衡 + Lanczos3 缩放，放大 CMOS 灰尘与污点；桌面端带 AI 除尘点识别，虚线编号圈出可疑脏点并给出置信度，人工可复核 |
+| **亮度直方图** | 460×220 官方口径直方图，含峰值截断与均值线 |
+| **RGB 三通道直方图** | 三层堆叠面积图，复刻官方配色与几何 |
+| **地平线**<br><img src="assets/shot-horizon.jpg" width="360"/> | 官方 25px 黄色方格网叠加 + 本地 Hough 倾斜角检测 |
+| **居中**<br><img src="assets/center-detect.jpg" width="360"/> | 官方 550×300 中央参考框 + 主体包围盒偏移；桌面端支持自动找机身主体（macOS：Apple Vision + CoreML；Windows：ONNX Runtime） |
+| **预检**<br><img src="assets/app-preflight.jpg" width="360"/> | 投稿硬条件（JPG、体积、长边/短边/宽度限制）与曝光、对比度提示 |
+| **官方图比对** | 联网上传原图 → 调用官方直方图/叠加图接口 → 拖回本地逐像素比对 |
+| **原尺寸** | 1:1 查看细节 |
+| **快捷上传（桌面端）**<br><img src="assets/feature-upload.jpg" width="360"/> | 一键直达 JetPhotos / Planespotters / Airplane-Pictures 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC |
+| **统计台（桌面端）**<br><img src="assets/shot-stats.jpg" width="360"/> | 独立窗口的 JetPhotos 摄影师统计面板：总览、分布图表、照片图库与随机照片卡，支持离线快照与 FR24 实时航班 |
+| **主题** | 瑞士航电（默认）、晴空琉璃等界面主题 |
+| **检查更新（桌面端）** | 设置 → 关于 / 菜单栏「检查更新…」：对照 GitHub Release 最新版本；GitHub 超时或失败自动回退 WorkBuddy 托管更新清单；发现新版本时在软件内展示更新日志，并可一键前往下载 |
 
+> 以上截图均为 macOS 实机运行画面（瑞士航电主题）。
+>
 > 本项目不包含官方源代码或官方素材；接口行为与参数均来自公开页面与自身实测样本的回归标定。
-
-## 实机演示 / Screenshots
-
-以下均为实机运行截图（macOS，瑞士航电主题）。
-
-| 快速检查 · 逐项体检 | 快捷上传 · AI 识别注册号 |
-|:---:|:---:|
-| <img src="assets/feature-check.jpg" alt="快速检查" width="100%"/> | <img src="assets/feature-upload.jpg" alt="快捷上传" width="100%"/> |
-
-| AI 找主体 · 自动居中 | 地平线 · 官方网格叠加 |
-|:---:|:---:|
-| <img src="assets/center-detect.jpg" alt="AI 找主体" width="100%"/> | <img src="assets/shot-horizon.jpg" alt="地平线网格" width="100%"/> |
-
-| 亮度直方图（460×220 官方口径） | RGB 三通道直方图 |
-|:---:|:---:|
-| <img src="assets/shot-hist.png" alt="亮度直方图" width="100%"/> | <img src="assets/shot-rgb.png" alt="RGB 三通道" width="100%"/> |
-
-*Quick check / one-click upload with AI registration detection / AI subject centering / horizon grid overlay / luminance & RGB histograms — all computed locally.*
 
 ## English Overview
 
