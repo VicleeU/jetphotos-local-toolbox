@@ -75,6 +75,24 @@ button{font:inherit;color:inherit}
 .hero .wrap{position:relative;z-index:2}
 .kicker{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.52);text-transform:uppercase}
 .kicker::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
+/* ---------- Windows 上线公告 ---------- */
+.launch{display:inline-flex;align-items:stretch;max-width:100%;margin:0 0 26px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.5);box-shadow:0 10px 34px rgba(245,197,24,.10);transition:border-color .2s var(--ease),background .2s var(--ease),transform .2s var(--ease)}
+.launch:hover{border-color:var(--gold);background:rgba(245,197,24,.13);transform:translateY(-1px)}
+.launch-tag{display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--gold);color:var(--ink);font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.launch-tag i{width:6px;height:6px;background:var(--ink);animation:launchpulse 1.6s ease-in-out infinite}
+@keyframes launchpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.launch-main{display:flex;align-items:center;gap:14px;padding:10px 16px;min-width:0}
+.launch-main b{font-size:clamp(14px,1.5vw,17px);font-weight:800;letter-spacing:.01em;color:#fff;white-space:nowrap}
+.launch-main span{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:rgba(255,255,255,.55);white-space:nowrap}
+.launch-go{display:flex;align-items:center;gap:6px;padding:0 15px;border-left:1px solid rgba(245,197,24,.35);font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--gold);white-space:nowrap}
+.launch:hover .launch-go{color:var(--gold-2)}
+@media (max-width:720px){
+  .launch{display:flex;flex-wrap:wrap}
+  .launch-tag{padding:6px 10px}
+  .launch-main{flex:1 1 100%;padding:10px 14px 6px;flex-wrap:wrap;gap:2px 10px}
+  .launch-go{flex:1 1 100%;padding:6px 14px;border-left:0;border-top:1px solid rgba(245,197,24,.25);justify-content:flex-start}
+}
+@media (prefers-reduced-motion: reduce){.launch-tag i{animation:none}}
 .hero h1{margin:30px 0 0;font-weight:900;color:#fff}
 .hero .name{display:flex;align-items:flex-end;font-size:clamp(64px,10.6vw,152px);line-height:.95;letter-spacing:-.032em;white-space:nowrap}
 .hero .name i{display:block;width:.15em;height:.15em;background:var(--gold);margin:0 0 .07em .07em;flex:none}
@@ -211,7 +229,8 @@ button{font:inherit;color:inherit}
 .card-win .chip{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.78)}
 .card-win .chip.gold{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
 .card-win .chips{margin:20px 0 0}
-.beta-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 7px;background:#07090c;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:10px;font-weight:800;line-height:1.5;letter-spacing:.08em;white-space:nowrap}
+.live-tag{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:8px;padding:1px 8px;background:var(--gold);color:var(--ink);font-family:var(--mono);font-size:10px;font-weight:800;line-height:1.6;letter-spacing:.08em;white-space:nowrap}
+.live-tag::before{content:"";width:6px;height:6px;background:var(--ink);border-radius:50%}
 .win-btns{display:grid;gap:10px;margin-top:22px}
 .btn-dl.ghost{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.3);color:#fff}
 .btn-dl.ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.56);box-shadow:none;transform:none}
@@ -442,6 +461,11 @@ html.dl-redirect .dl-overlay{
       </svg>
     </div>
     <div class="wrap">
+      <a class="launch" href="#windows" aria-label="Windows 版现已上线，前往查看下载">
+        <span class="launch-tag"><i aria-hidden="true"></i>NEW</span>
+        <span class="launch-main"><b>Windows 版现已上线</b><span>Windows 10 / 11 · x64 · 免费下载</span></span>
+        <span class="launch-go">立即获取 <span aria-hidden="true">↓</span></span>
+      </a>
       <div class="kicker">Swiss Avionics · macOS V1.0.4 / Windows V1.0.4</div>
       <h1>
         <span class="name">图片试车台<i aria-hidden="true"></i></span>
@@ -583,12 +607,12 @@ html.dl-redirect .dl-overlay{
         </article>
 
         <article class="card card-win reveal" id="windows">
-          <div class="win-top"><span>Windows Build · V1.0.4</span><span class="win-status">x64 · Available</span></div>
+          <div class="win-top"><span>Windows Build · V1.0.4</span><span class="win-status">x64 · 现已上线</span></div>
           <div class="win-body">
             <div class="card-hd">
               <img src="assets/icon-180.png" alt="" width="56" height="56">
               <div>
-                <h3>图片试车台 for Windows <span class="beta-tag">测试版</span></h3>
+                <h3>图片试车台 for Windows <span class="live-tag">正式上线</span></h3>
                 <div class="ver">V1.0.4 · EXE · 199 MB</div>
               </div>
             </div>
