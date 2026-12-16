@@ -504,7 +504,8 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
   - `jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe`
   - tag `v1.0.0` 重新指向包含 Windows 版源码的提交。
 - 下载页 `index.html`：右栏 `#windows` 从「待开放」改为可用卡片（Windows 10/11 x64、Setup 主按钮 + Portable 次按钮、大小、Setup SHA-256 与便携版 SHA、首次打开四条说明）；hero 的 kicker / CTA / 平台说明、meta/OG/Twitter、下载区 meta、页脚均改为双平台。
-- WorkBuddy 托管镜像：`dl/` 增加 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`；`index.html` 末尾脚本按 `data-dl` 映射重写按钮（`mac` → DMG、`win-setup` → Setup 均指向 `dl/` + 分享码），`win-portable` 无镜像保持 GitHub Release。
+- WorkBuddy 托管镜像：`dl/` 改为只放 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`（171 MB）；`index.html` 末尾脚本按 `data-dl="win-setup"` 重写 Setup 按钮为 `dl/` + 分享码，macOS DMG 与便携版保持 GitHub Release。
+- 踩坑：WorkBuddy 托管上传网关（stgw）对压缩后载荷有体积上限，413 Request Entity Too Large——带 `dl/`(DMG 133 MB + Setup 171 MB) + 源码/模型的 ~305–425 MiB 载荷均被拒；保留 DMG + Setup 双镜像不可行，故 `dl/` 只镜像 Setup（~173 MiB 载荷发布成功）。
 
 ### 14.4 变更简史
 

@@ -43,7 +43,7 @@ SHA-256：`30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`
 安装包：`jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe`（171 MB）
 SHA-256：`c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811`
 
-> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）的下载按钮会自动改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。当前 `dl/` 镜像包含 macOS DMG 与 Windows 安装版 Setup；Windows 便携版仍走 GitHub Release。
+> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（171 MB），macOS DMG 与 Windows 便携版保持 GitHub Release 直链。
 
 ### 功能
 

@@ -472,7 +472,7 @@ button{font:inherit;color:inherit}
               <span class="chip no">Intel Mac 暂不支持</span>
             </div>
 
-            <a class="btn-dl" data-dl="mac" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
+            <a class="btn-dl" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
               <span>下载 DMG</span>
               <span class="r">133 MB <span aria-hidden="true">↓</span></span>
             </a>
@@ -626,9 +626,8 @@ button{font:inherit;color:inherit}
   if(/(^|\.)workbuddy\.host$/i.test(location.hostname)){
     var sc = new URLSearchParams(location.search).get('sharecode');
     var suffix = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
-    // 每个按钮对应的镜像文件；没有镜像的按钮（如便携版）保持 GitHub Release 直链
+    // 托管上传有体积上限，dl/ 只镜像 Windows 安装版 Setup（171 MB）；macOS DMG 与便携版保持 GitHub Release 直链
     var mirrors = {
-      'mac': 'jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg',
       'win-setup': 'jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
     };
     document.querySelectorAll('a.btn-dl[data-dl]').forEach(function(a){
