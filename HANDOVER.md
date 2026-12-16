@@ -550,5 +550,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - 前端 `index.html`（纯静态，Form B CDN `<script src="…workbuddy-cloud-sdk@dev/lib/index.global.js">` + `WorkBuddyCloud.createWorkBuddyCloud({endpoint, oauthRelayBaseUrl, publishableKey})`）：
   - 下载计数：两个首屏按钮、macOS 卡片按钮（`data-dl="mac"`）、Windows 卡片按钮（`data-dl="win-setup"`）点击时插入 `download_events`（1.5s 同平台节流），页面加载以 `count:'exact', head:true` 读取并显示「已下载 N 次」，插入失败回滚显示。
   - 云端反馈：下载区下方新增 `#feedback` 深色表单面板（昵称/联系方式可选、内容必填），提交写入 `feedback`，带本地校验、提交中状态、成功清空、42501/网络错误提示与 GitHub Issues 兜底；导航与页脚新增「反馈」锚点。
-  - 降级：SDK 缺失或请求失败时计数保持隐藏、表单提示改走 GitHub Issues；不写 localStorage、不造假数据。
+  - 降级：仅在应用托管域（与 `endpoint` 同源）初始化云服务；其他站点（如 GitHub Pages）不发起云端请求，计数保持隐藏、表单提交提示改走 GitHub Issues；SDK 缺失或请求失败同样降级；不写 localStorage、不造假数据。
 - 验证：线上 WorkBuddy 页与 GitHub Pages 检查计数展示；Playwright 阻止默认下载点击两个平台按钮后计数与数据库行增加；表单提交成功并回读 `feedback` 行；空内容/断网路径显示明确错误；测试数据已按 id 精确清理。脚本语法 `node --check`、`./check.sh` 通过。

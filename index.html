@@ -707,8 +707,11 @@ button{font:inherit;color:inherit}
     oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
     publishableKey: 'wbpk_hAGeg4DPtPANZrHqcXVZqr_vR1JJUw5dOzcV0dcrEEPrkA72BHN9Fxb'
   };
+  // 云服务绑定在应用托管域名（endpoint）上；其他站点（如 GitHub Pages）的 Origin 不在白名单，直接不发起请求
+  var CLOUD_SAME_ORIGIN = false;
+  try { CLOUD_SAME_ORIGIN = (location.origin === new URL(CLOUD_CONFIG.endpoint).origin); } catch (err) { CLOUD_SAME_ORIGIN = false; }
   var cloud = null;
-  if (typeof WorkBuddyCloud !== 'undefined') {
+  if (CLOUD_SAME_ORIGIN && typeof WorkBuddyCloud !== 'undefined') {
     try { cloud = WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CONFIG); }
     catch (err) { cloud = null; }
   }
