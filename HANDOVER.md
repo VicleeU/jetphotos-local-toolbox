@@ -576,3 +576,7 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 
 - 问题：`.dl-count{display:flex}` 覆盖了 HTML `hidden` 属性的浏览器默认 `display:none`，导致 GitHub Pages（cloud 不启用、不会执行 paintCount）上仍显示「已下载 0 次」。
 - 修复：新增 `.dl-count[hidden]{display:none}`；页面初始计数带 `hidden`，只有托管域云实例读到计数（`paintCount`）后才去除 `hidden`。GitHub Pages 始终隐藏；点击下载仍经 `?sharecode=…&dl=mac|win` 在托管域写入 `download_events` 统计，再由 `DL_TARGETS` 跳 GitHub Release。
+
+## 23. Windows 卡片标注「测试版」
+
+- `index.html` Windows 卡片标题旁新增单个标签 `<span class="beta-tag">测试版</span>`：黑底（#07090c）黄字（`var(--gold)`）+ 金色细边框的小方框，等宽字体 10px；仅此一处，不改动下载按钮与计数逻辑。
