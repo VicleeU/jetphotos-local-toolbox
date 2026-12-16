@@ -27,7 +27,7 @@ xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
 安装包：`jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg`（157 MB）
-SHA-256：`e5d594fb32ac6ec05ed61d9520d894b23f40c548bb4aab3ebefba5ef9030edf3`
+SHA-256：`4308f6870b3eb7d1d0e2ec5e8262a25b8a9131d64461923a525047572a4691bf`
 
 ### 安装 · Windows（10 / 11，x64）
 
@@ -36,7 +36,7 @@ SHA-256：`e5d594fb32ac6ec05ed61d9520d894b23f40c548bb4aab3ebefba5ef9030edf3`
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
 安装包：`jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe`（199 MB）
-SHA-256：`deab29377420e6d90d03f65a1015fe65ee4ef7fd324ddf1ea37c8c2592066cea`
+SHA-256：`9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
 
 v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 156），修复内置 JP 统计台被 Cloudflare 判定为可疑客户端、一直卡在安全验证页而无法在线连接的问题；统计台与快捷上传窗口的挑战页识别补全繁体中文文案；Windows 版同时包含此前 v1.0.2 的界面文案与图标适配（快捷键 `Ctrl+O / Ctrl+V / Ctrl+[ / Ctrl+] / Ctrl+Shift+E`、安装脚本重建快捷方式图标等）。
 

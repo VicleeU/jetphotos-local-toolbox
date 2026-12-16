@@ -632,3 +632,15 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
   - GitHub Release `v1.0.4` 说明与四份资产已用 `gh release edit/upload --clobber` 替换；下载页 `index.html` SHA 已更新。
 - **更新清单**：新增 `download-site/scripts/gen-update-manifest.js` 与 `download-site/update/release-notes-1.0.4.md`，生成 `download-site/update/latest.json`（含 macOS/Windows 大小、SHA-256、notes；Windows `urls` 先 WorkBuddy `dl/` 镜像后 GitHub）；推送 GitHub Pages 并在 WorkBuddy 重新发布 `download-site/`（同应用 `wbapp_hAGeg4DPtPANZrHqcXVZqr`，链接与分享码不变）。
 - **注意**：1.0.4 自身的检查结果就是「已是最新」；下一次发版（如 1.1.0）打新的非 prerelease Release 后各端会自动提示并展示更新日志。
+
+
+## 28. v1.0.4 最终重建与 WorkBuddy 托管链接变更（2026-12-16 深夜）
+
+- **重建原因**：WorkBuddy 托管页重发时生成了新应用（appId `wbapp_bCjyhNN6vYVUIso9xzCyKa`），新分享链接为 `https://jetphotos-toolbox-12989.app.workbuddy.host/?sharecode=HYTTAMKB7Z`；旧应用 `wbapp_hAGeg4DPtPANZrHqcXVZqr`（`jetphotos-toolbox.app.workbuddy.host` + `N4SUKPRBYB`）的托管内容未能被覆盖，仍停留在 v1.0.2 旧页（仅作历史遗留链接，不再作为更新源/下载源）。
+- **代码更新**：`jp-desktop/updater.js` 的 WorkBuddy 回退清单地址改为新域名+`HYTTAMKB7Z`（旧地址保留为第二候选）；`download-site/index.html` 中 GitHub Pages → 托管页的下载中转改指新链接；`scripts/gen-update-manifest.js` 默认 `--wb-win-base`/`--sharecode` 改为新值。
+- **最终产物（含新回退地址，1.0.4 · Electron 45.7.0）**：
+  - macOS DMG `jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg`（164,353,224 bytes）SHA-256 `4308f6870b3eb7d1d0e2ec5e8262a25b8a9131d64461923a525047572a4691bf`
+  - Windows Setup `图片试车台-Setup-1.0.4-win-x64.exe`（208,493,029 bytes）SHA-256 `9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
+  - `/Applications/图片试车台.app`、`release-win/`、`download-site/dl/`、GitHub Release v1.0.4 四资产、`update/latest.json`、下载页 SHA 均以这组最终值为准（上一版 `e5d594fb…` / `deab2937…` 作废）。
+- **托管重发注意**：`download-site/` 全量约 456 MB（含源码/模型/`dl/`），直接上传会 413；本次重发前把 `jp-desktop jp-train jp-relay jetphotos-tools scripts .github` 等非站点目录临时移出后再发布，发布完立即恢复。
+- **已知降级**：新托管页域名与旧云服务 endpoint 不同源，下载计数/反馈面板在托管页上按现有逻辑隐藏（GitHub Pages 仍走托管页 `?dl=` 中转，计数写入依赖云实例，新页暂不可计数）；反馈仍可走 GitHub Issues。

@@ -18,9 +18,10 @@ const path = require('path');
 
 const REPO = 'VicleeU/jetphotos-local-toolbox';
 const DEFAULT_GITHUB_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-const WORKBUDDY_SHARECODE = 'N4SUKPRBYB';
+const WORKBUDDY_SHARECODE = 'HYTTAMKB7Z';
 const DEFAULT_WB_URLS = [
-  `https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=${WORKBUDDY_SHARECODE}`
+  `https://jetphotos-toolbox-12989.app.workbuddy.host/update/latest.json?sharecode=${WORKBUDDY_SHARECODE}`,
+  'https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=N4SUKPRBYB'
 ];
 const DEFAULT_PAGES_URLS = [
   `https://vicleeu.github.io/jetphotos-local-toolbox/update/latest.json`
@@ -38,6 +39,7 @@ const TRUSTED_HOSTS = new Set([
   'release-assets.githubusercontent.com',
   'raw.githubusercontent.com',
   'vicleeu.github.io',
+  'jetphotos-toolbox-12989.app.workbuddy.host',
   'jetphotos-toolbox.app.workbuddy.host'
 ]);
 
