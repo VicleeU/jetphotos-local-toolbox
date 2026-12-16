@@ -4,6 +4,7 @@
 #       ./check.sh syntax     （只查语法）
 #       ./check.sh relay      （只查中转）
 #       ./check.sh ui         （只跑无头 UI 冒烟）
+#       ./check.sh stats      （只查统计台引擎同步与契约）
 #
 # 退出码 0 = 全通过。任何一项失败都会打印 FAIL 并置退出码 1。
 
@@ -89,7 +90,17 @@ if [[ "$WHAT" == "all" || "$WHAT" == "ui" ]]; then
   fi
 fi
 
-# ---------- 4. 缓存绕行副本一致性 ----------
+# ---------- 4. 内置 JP 统计台引擎 ----------
+if [[ "$WHAT" == "all" || "$WHAT" == "stats" ]]; then
+  head_ "内置 JP 统计台引擎（manifest / SHA-256 / 桌面契约 / 防封补丁）"
+  if node "$ROOT/jp-desktop/scripts/sync-stats-engine.js" --check; then
+    ok "统计台引擎与源码镜像一致"
+  else
+    bad "统计台引擎校验失败：执行 cd jp-desktop && npm run sync:stats"
+  fi
+fi
+
+# ---------- 5. 缓存绕行副本一致性 ----------
 if [[ "$WHAT" == "all" || "$WHAT" == "copy" ]]; then
   head_ "缓存绕行副本（图片试车台.html 必须与 index.html 字节一致）"
   if cmp -s "$TOOL" "$ROOT/jetphotos-tools/图片试车台.html"; then

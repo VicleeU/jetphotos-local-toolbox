@@ -660,3 +660,12 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **验证**：`npm run test:update` 11 项通过；`./check.sh syntax / copy` 通过；临时 Electron 会话注入 172 个（10,208 字节）垃圾 Cookie 后 `sanitizeStatsCookies` 清除 170 个、保留 `JPSESSID` + `cf_clearance`、请求头降至 53 字节；真实分区副本打开统计台成功加载 JetPhotos 首页（200）并挂载引擎，启动清理 26 个 Cookie 后请求头 2,975 字节、垃圾 Cookie 为 0。
 - **构建提示**：受本机 WorkBuddy 运行时批量删除守卫影响，本次仍用预裁剪语言包的 Electron 45 分发目录（`-c.electronDist=/tmp/electronDist-{mac,win}-45`，仅保留 `zh_CN/en.lproj` 与 `zh-CN/en-US.pak`）构建。
 
+## P0 统计台引擎同步与防覆盖（2026-12-17）
+
+- **上游收口**：`~/Documents/jetphotos-stats/jetphotos-stats-public` 的 400 Cookie 溢出修复（`engine/dashboard.html`）与 Greasy Fork 发布脚本改动已提交并推送 `VicleeU/jetphotos-stats`，提交 `f0adafb` / `e67d34d`，并打 tag `v2.9.9`。
+- **引擎 manifest**：`jp-desktop/jp-stats/engine/manifest.json` 记录 `engineVersion: 2.9.9`、`sha256: 293e3314…`、`size: 917737`、`builtAt` 与上游 `commit/tag/branch`；打包时通过 `extraResources` 进入 `resources/jp-stats/manifest.json`。
+- **一键同步脚本**：`jp-desktop/scripts/sync-stats-engine.js`（`npm run sync:stats`）检查上游工作区干净 → 调 `build-dist.py` 重建 → 校验版本与 11 项桌面契约/防封/溢出标记 → 同步主工程与 `download-site` 镜像 → 写 manifest；缺标记时中止且不覆盖现有引擎。`npm run check:stats` 可单独校验。
+- **自检**：`check.sh` 新增 `stats` 段（并入 `all`）。
+- **版本显示**：`jp-stats/index.js` 导出 `getEngineInfo()`，`main.js`/`preload.js` 增加 `jp:stats-engine-info`；设置 → 关于新增「内置 JP 统计台」行，显示 `JP 统计台 v2.9.9`（悬停显示 SHA/上游提交/构建时间）。该界面改动将在下一版安装包生效。
+- **防覆盖说明**：桌面壳层防封修改位于 `jp-stats/index.js`，同步只替换引擎文件，不会被上游覆盖；引擎层补丁通过上游 git 提交/tag 与同步脚本 11 项必需标记双重守护，上游大更新若抹掉会直接拦在同步/打包前。
+

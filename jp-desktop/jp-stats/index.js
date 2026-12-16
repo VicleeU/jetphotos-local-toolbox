@@ -949,6 +949,37 @@ function loadEngineCode() {
   return cachedEngineCode;
 }
 
+function getEngineManifestPath() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'jp-stats', 'manifest.json');
+  }
+  return path.join(__dirname, 'engine', 'manifest.json');
+}
+
+/** 内置统计台引擎信息（版本 / 哈希 / 上游提交），供关于页与诊断使用 */
+function getEngineInfo() {
+  let manifest = null;
+  try {
+    manifest = JSON.parse(fs.readFileSync(getEngineManifestPath(), 'utf8'));
+  } catch { /* 旧版安装包或开发环境缺少 manifest 时回退解析引擎内 VERSION */ }
+  let version = manifest && manifest.engineVersion ? String(manifest.engineVersion) : '';
+  if (!version) {
+    try {
+      const m = /var VERSION = '([^']+)';/.exec(loadEngineCode());
+      if (m) version = m[1];
+    } catch { /* ignore */ }
+  }
+  return {
+    ok: !!version,
+    version,
+    sha256: manifest && manifest.sha256 ? String(manifest.sha256) : '',
+    size: manifest && typeof manifest.size === 'number' ? manifest.size : 0,
+    builtAt: manifest && manifest.builtAt ? String(manifest.builtAt) : '',
+    upstream: manifest && manifest.upstream ? manifest.upstream : null,
+    source: manifest ? 'manifest' : (version ? 'engine' : '')
+  };
+}
+
 function extractDashHtmlFromEngine() {
   if (cachedDashHtml !== null) return cachedDashHtml;
   const code = loadEngineCode();
@@ -2014,6 +2045,7 @@ module.exports = {
   closeStatsWindow,
   isStatsWindowOpen,
   setAppTheme,
+  getEngineInfo,
   persistAllStatsCookies,
   clearStatsCookies,
   sanitizeStatsCookies,

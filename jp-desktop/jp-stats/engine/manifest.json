@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "engine": "jp-stats-engine",
+  "engineVersion": "2.9.9",
+  "sha256": "293e3314c02525c553c7935b6393aed0c2967021ab2d9dbc176574ffc580e335",
+  "size": 917737,
+  "builtAt": "2026-12-16T18:05:04.064Z",
+  "upstream": {
+    "repo": "VicleeU/jetphotos-stats",
+    "branch": "main",
+    "commit": "e67d34d4e7b0c9bbf29913a267ca503db579e1d7",
+    "tag": "v2.9.9",
+    "dirty": false
+  },
+  "requiredMarkers": [
+    "var DASH_HTML = ",
+    "__JP_STATS__",
+    "__JP_OPEN_PANEL",
+    "__JP_CLOSE",
+    "__JP_EXPORT_SNAPSHOT__",
+    "__JP_OFFLINE_SNAPSHOT__",
+    "__JP_DEFAULT_THEME__",
+    "GM_xmlhttpRequest",
+    "cookie-overflow",
+    "Request Header Or Cookie Too Large",
+    "统计台本地 Cookie 已超出"
+  ]
+}

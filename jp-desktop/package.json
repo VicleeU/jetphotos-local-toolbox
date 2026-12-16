@@ -18,7 +18,9 @@
     "install:mac": "rm -rf '/Applications/图片试车台.app' '/Applications/JETPHOTOS本地工具箱.app' && ditto 'dist/mac-arm64/图片试车台.app' '/Applications/图片试车台.app'",
     "build:dmg": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dmg",
     "build:dist": "bash scripts/build-dist.sh",
-    "test:update": "node --test tests/updater.test.js"
+    "test:update": "node --test tests/updater.test.js",
+    "sync:stats": "node scripts/sync-stats-engine.js",
+    "check:stats": "node scripts/sync-stats-engine.js --check"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -93,6 +95,10 @@
         {
           "from": "jp-stats/engine/jp-stats-engine.js",
           "to": "jp-stats/jp-stats-engine.js"
+        },
+        {
+          "from": "jp-stats/engine/manifest.json",
+          "to": "jp-stats/manifest.json"
         }
       ],
       "extendInfo": {
@@ -153,6 +159,10 @@
         {
           "from": "build/icon.ico",
           "to": "icon.ico"
+        },
+        {
+          "from": "jp-stats/engine/manifest.json",
+          "to": "jp-stats/manifest.json"
         }
       ],
       "fileAssociations": [

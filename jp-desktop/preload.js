@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
   },
   openStats: () => ipcRenderer.send('jp:open-stats'),
   getStatsCacheInfo: () => ipcRenderer.invoke('jp:stats-cache-info'),
+  getStatsEngineInfo: () => ipcRenderer.invoke('jp:stats-engine-info'),
   clearStatsCache: () => ipcRenderer.invoke('jp:stats-cache-clear'),
   openUpload: (siteId, filePath, opts) => ipcRenderer.invoke('jp:open-upload', siteId, filePath, opts),
   getUploadCacheInfo: () => ipcRenderer.invoke('jp:upload-cache-info'),

@@ -586,6 +586,7 @@ function extractPhotoExifMeta(filePath) {
 }
 
 ipcMain.handle('jp:stats-cache-info', () => jpStats.getCacheInfo());
+ipcMain.handle('jp:stats-engine-info', () => jpStats.getEngineInfo());
 ipcMain.handle('jp:stats-cache-clear', () => jpStats.clearCache());
 ipcMain.handle('jp:open-upload', (_event, siteId, filePath, opts) => {
   if (opts && opts.airport) {
