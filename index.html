@@ -86,6 +86,10 @@ button{font:inherit;color:inherit}
 .btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .btn-gold:hover{background:var(--gold-2);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.16)}
 .btn-gold:active{transform:translateY(0)}
+.btn-line{background:transparent;border-color:rgba(255,255,255,.34);color:#fff}
+.btn-line .k{opacity:.72}
+.btn-line:hover{border-color:var(--gold);color:var(--gold);background:rgba(255,255,255,.04);transform:translateY(-2px);box-shadow:0 8px 0 rgba(245,197,24,.1)}
+.btn-line:active{transform:translateY(0)}
 .hero-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:17px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;color:rgba(255,255,255,.44);line-height:1.7}
 .hero-note span{white-space:nowrap}
 .hero-note i{font-style:normal;opacity:.6}
@@ -278,8 +282,9 @@ button{font:inherit;color:inherit}
   .hero .name{font-size:clamp(48px,15vw,64px)}
   .hero .desc{gap:10px;margin-top:18px;font-size:clamp(19px,5.6vw,24px)}
   .hero .desc::before{width:22px;height:2px}
-  .cta-row{margin-top:28px}
+  .cta-row{margin-top:28px;flex-direction:column;align-items:stretch}
   .btn{height:54px;padding:0 19px;font-size:15px}
+  .cta-row .btn{justify-content:space-between}
   .hero-note{font-size:9.5px;letter-spacing:.03em}
   .hero-note .d2{display:none}
   .stage-wrap{margin-top:34px;margin-bottom:-64px}
@@ -371,7 +376,8 @@ button{font:inherit;color:inherit}
         <span class="desc">JetPhotos 本地审图工具</span>
       </h1>
       <div class="cta-row">
-        <a class="btn btn-gold" href="#download">下载客户端 <span class="k">macOS · Windows ↓</span></a>
+        <a class="btn btn-gold" data-dl="mac" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">下载 macOS 版 <span class="k">Apple Silicon ↓</span></a>
+        <a class="btn btn-line" data-dl="win-setup" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe" rel="noopener">下载 Win 版 <span class="k">Windows x64 ↓</span></a>
       </div>
       <p class="hero-note"><span>macOS 11+ · Apple Silicon</span><i>·</i><span>Windows 10 / 11 · x64</span><i class="d2">·</i><span>免费下载</span></p>
 
@@ -522,7 +528,7 @@ button{font:inherit;color:inherit}
 
             <div class="win-btns">
               <a class="btn-dl" data-dl="win-setup" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe" rel="noopener">
-                <span>下载安装版 · Setup</span>
+                <span>下载 Win 版</span>
                 <span class="r">171 MB <span aria-hidden="true">↓</span></span>
               </a>
             </div>
@@ -624,7 +630,7 @@ button{font:inherit;color:inherit}
     var mirrors = {
       'win-setup': 'jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
     };
-    document.querySelectorAll('a.btn-dl[data-dl]').forEach(function(a){
+    document.querySelectorAll('a[data-dl]').forEach(function(a){
       var name = mirrors[a.getAttribute('data-dl')];
       if(!name) return;
       a.setAttribute('href', 'dl/' + name + suffix);

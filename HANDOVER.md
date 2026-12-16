@@ -523,3 +523,11 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - tag `v1.0.0` 移至含本变更的提交。
 
 | 2026-12-16 晚 | **取消便携版**：Release 删 Portable 资产；下载页与 package.json 仅保留 Setup 安装版 |
+
+---
+
+## 16. 首屏双平台快捷按钮 + Win 卡片按钮文案（2026-12-16 晚）
+
+- 首屏 CTA 由单个「下载客户端」拆成两个快捷下载按钮：金色「下载 macOS 版 · Apple Silicon ↓」直链 DMG、描边「下载 Win 版 · Windows x64 ↓」直链 Setup；移动端（≤680px）竖排满宽（`.btn-line` 新增描边样式）。
+- 首屏按钮带 `data-dl`；WorkBuddy 镜像脚本选择器由 `a.btn-dl[data-dl]` 扩为 `a[data-dl]`，Win 按钮在托管页自动改为 `dl/` 镜像 + 分享码，mac 按钮无镜像保持 GitHub 直链。
+- Windows 卡片主按钮文案「下载安装版 · Setup」→「下载 Win 版」（chips 仍为「安装版 Setup」）。
