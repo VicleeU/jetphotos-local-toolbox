@@ -42,10 +42,14 @@ SHA-256：`9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
 
 ### 功能
 
-| <img src="assets/feature-check.jpg" width="100%"/><br><sub><b>除尘</b> — 复刻官方灰尘检查：Q16 直方图均衡 + Lanczos3 缩放，放大 CMOS 灰尘与污点；桌面端 AI 虚线编号圈出可疑脏点并给出置信度，人工可复核</sub> | <img src="assets/center-detect.jpg" width="100%"/><br><sub><b>居中</b> — 官方 550×300 中央参考框 + 主体包围盒偏移；桌面端自动找机身主体（macOS：Apple Vision + CoreML；Windows：ONNX Runtime）</sub> |
-|---|---|
-| <img src="assets/shot-horizon.jpg" width="100%"/><br><sub><b>地平线</b> — 官方 25px 黄色方格网叠加 + 本地 Hough 倾斜角检测</sub> | <img src="assets/app-preflight.jpg" width="100%"/><br><sub><b>预检</b> — 投稿硬条件（JPG、体积、长边/短边/宽度限制）与曝光、对比度提示</sub> |
-| <img src="assets/feature-upload.jpg" width="100%"/><br><sub><b>快捷上传（桌面端）</b> — 一键直达 JetPhotos / Planespotters / Airplane-Pictures 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC</sub> | <img src="assets/shot-stats.jpg" width="100%"/><br><sub><b>统计台（桌面端）</b> — 独立窗口的 JetPhotos 摄影师统计面板：总览、分布图表、照片图库与随机照片卡，支持离线快照与 FR24 实时航班</sub> |
+| # | |
+|:-:|---|
+| 1 | <img src="assets/feature-check.jpg" width="600"/><br><sub><b>除尘</b> — 复刻官方灰尘检查：Q16 直方图均衡 + Lanczos3 缩放，放大 CMOS 灰尘与污点；桌面端 AI 虚线编号圈出可疑脏点并给出置信度，人工可复核</sub> |
+| 2 | <img src="assets/center-detect.jpg" width="600"/><br><sub><b>居中</b> — 官方 550×300 中央参考框 + 主体包围盒偏移；桌面端自动找机身主体（macOS：Apple Vision + CoreML；Windows：ONNX Runtime）</sub> |
+| 3 | <img src="assets/shot-horizon.jpg" width="600"/><br><sub><b>地平线</b> — 官方 25px 黄色方格网叠加 + 本地 Hough 倾斜角检测</sub> |
+| 4 | <img src="assets/app-preflight.jpg" width="600"/><br><sub><b>预检</b> — 投稿硬条件（JPG、体积、长边/短边/宽度限制）与曝光、对比度提示</sub> |
+| 5 | <img src="assets/feature-upload.jpg" width="600"/><br><sub><b>快捷上传（桌面端）</b> — 一键直达 JetPhotos / Planespotters / Airplane-Pictures 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC</sub> |
+| 6 | <img src="assets/shot-stats.jpg" width="600"/><br><sub><b>统计台（桌面端）</b> — 独立窗口的 JetPhotos 摄影师统计面板：总览、分布图表、照片图库与随机照片卡，支持离线快照与 FR24 实时航班</sub> |
 
 <sub><b>亮度直方图</b> — 460×220 官方口径直方图，含峰值截断与均值线　·　<b>RGB 三通道直方图</b> — 三层堆叠面积图，复刻官方配色与几何（此两项为纯数据输出，无实机图）</sub>
 
