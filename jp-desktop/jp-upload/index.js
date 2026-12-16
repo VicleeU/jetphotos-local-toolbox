@@ -31,10 +31,10 @@ const SESSION_COOKIE_TTL_SEC = 30 * 24 * 60 * 60; // 30 天持久有效期
  *   2) 会话级 onBeforeSendHeaders 补齐 sec-ch-ua / sec-ch-ua-mobile / sec-ch-ua-platform
  *      并按真实浏览器顺序重排导航请求头。
  */
-const CHROME_VERSION = String(process.versions.chrome || '134.0.0.0'); // Electron 35 → 134.0.6998.205
-const CHROMIUM_MAJOR = CHROME_VERSION.split('.')[0] || '134';
+const CHROME_VERSION = String(process.versions.chrome || '156.0.0.0'); // Electron 45 → 156.0.8078.129
+const CHROMIUM_MAJOR = CHROME_VERSION.split('.')[0] || '156';
 const EDGE_MAJOR = CHROMIUM_MAJOR;
-const EDGE_BUILD_BY_MAJOR = { 134: '134.0.3124.72' };
+const EDGE_BUILD_BY_MAJOR = { 134: '134.0.3124.72', 156: '156.0.0.0' };
 const EDGE_FULL_VERSION = EDGE_BUILD_BY_MAJOR[EDGE_MAJOR] || (EDGE_MAJOR + '.0.0.0');
 const IS_WIN = process.platform === 'win32';
 const EDGE_UA = IS_WIN

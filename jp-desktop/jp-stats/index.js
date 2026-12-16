@@ -43,10 +43,10 @@ const STATS_AUTH_SITES = {
  *      并按真实浏览器顺序重排导航请求头。
  * 统计台与 FR24 伴侣窗口共用 persist:jp-stats 分区，因此同一个会话级钩子即可覆盖两者。
  */
-const CHROME_VERSION = String(process.versions.chrome || '134.0.0.0'); // Electron 35 → 134.0.6998.205
-const CHROMIUM_MAJOR = CHROME_VERSION.split('.')[0] || '134';
+const CHROME_VERSION = String(process.versions.chrome || '156.0.0.0'); // Electron 45 → 156.0.8078.129
+const CHROMIUM_MAJOR = CHROME_VERSION.split('.')[0] || '156';
 const EDGE_MAJOR = CHROMIUM_MAJOR;
-const EDGE_BUILD_BY_MAJOR = { 134: '134.0.3124.72' };
+const EDGE_BUILD_BY_MAJOR = { 134: '134.0.3124.72', 156: '156.0.0.0' };
 const EDGE_FULL_VERSION = EDGE_BUILD_BY_MAJOR[EDGE_MAJOR] || (EDGE_MAJOR + '.0.0.0');
 const IS_WIN = process.platform === 'win32';
 const EDGE_UA = IS_WIN
@@ -1252,7 +1252,7 @@ const READONLY_PROBE_SCRIPT = `(() => {
     return { status: 'blocked' };
   }
   if (/__cf_chl/i.test(location.href) ||
-      /Just a moment|请稍候|正在进行安全验证|正在验证您是否是真人|Enable JavaScript|Checking your browser|Attention Required/i.test(combined) ||
+      /Just a moment|请稍候|請稍候|正在进行安全验证|正在進行安全驗證|正在验证您是否是真人|正在驗證您是否是真人|Enable JavaScript|Checking your browser|Attention Required/i.test(combined) ||
       !!document.querySelector('#challenge-running, #challenge-stage, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]')) {
     return { status: 'challenge' };
   }
@@ -1488,7 +1488,7 @@ const FR24_PROBE_SCRIPT = `(() => {
     return { status: 'blocked', active: !!window.__JP_FR24_COMPANION__ };
   }
   if (/__cf_chl/i.test(location.href) ||
-      /Just a moment|请稍候|正在进行安全验证|正在验证您是否是真人|Enable JavaScript|Checking your browser|Attention Required/i.test(combined) ||
+      /Just a moment|请稍候|請稍候|正在进行安全验证|正在進行安全驗證|正在验证您是否是真人|正在驗證您是否是真人|Enable JavaScript|Checking your browser|Attention Required/i.test(combined) ||
       !!document.querySelector('#challenge-running, #challenge-stage, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]')) {
     return { status: 'challenge', active: !!window.__JP_FR24_COMPANION__ };
   }
@@ -1646,7 +1646,7 @@ async function mountStatsOnPage(win) {
       return;
     }
     if (probe.status === 'blocked') {
-      win.setTitle(STATS_WINDOW_TITLE + ' · 当前代理出口 IP 被 Cloudflare 拦截');
+      win.setTitle(STATS_WINDOW_TITLE + ' · 当前网络被 Cloudflare 拦截');
       return;
     }
     if (probe.status === 'challenge') {
