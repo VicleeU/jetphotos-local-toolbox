@@ -538,3 +538,17 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 
 - `.btn-line`（首屏 Win 快捷按钮）：原透明底白字 → 黑底 `#07090c` + 金色文字 `var(--gold)` + 金色细边 `rgba(245,197,24,.55)`；hover 反转为金底黑字。
 - 本地已构建的便携版 exe 移入废纸篓：`~/Documents/图片试车台/release-win/图片试车台-Portable-1.0.0-win-x64.exe`、`~/Documents/图片试车台/jp-desktop/dist/图片试车台-Portable-1.0.0-win-x64.exe`；Setup 安装版保留。
+
+---
+
+## 18. 下载页云服务接入（2026-12-16 晚）
+
+- 应用 `wbapp_hAGeg4DPtPANZrHqcXVZqr`（图片试车台下载页）开通 WorkBuddy Cloud Service：`billingStatus=normal`、`provisionStatus=assigned`；`publicConfig.endpoint=https://jetphotos-toolbox.app.workbuddy.host`（与托管页同源），`oauthRelayBaseUrl`、`publishableKey` 按 publicConfig 内联进 `index.html`（前端可见、不含任何密钥）。
+- 数据库（新增两张表，均开启 RLS）：
+  - `download_events`：`id`、`platform`（CHECK `mac`/`win`）、`created_at`；GRANT SELECT, INSERT → `anon, authenticated`；policy `download_events_read` SELECT `USING (true)`、`download_events_insert` INSERT `WITH CHECK (platform IN ('mac','win'))`。
+  - `feedback`：`id`、`nickname`（≤60）、`contact`（≤200）、`content`（trim 后 1–2000 字）、`platform`（`mac`/`win`/`other` 或 NULL）、`created_at`；仅 GRANT INSERT → `anon, authenticated`，无 SELECT/UPDATE/DELETE；policy `feedback_insert` INSERT 带相同校验条件。作者在 WorkBuddy 云服务管理端读反馈。
+- 前端 `index.html`（纯静态，Form B CDN `<script src="…workbuddy-cloud-sdk@dev/lib/index.global.js">` + `WorkBuddyCloud.createWorkBuddyCloud({endpoint, oauthRelayBaseUrl, publishableKey})`）：
+  - 下载计数：两个首屏按钮、macOS 卡片按钮（`data-dl="mac"`）、Windows 卡片按钮（`data-dl="win-setup"`）点击时插入 `download_events`（1.5s 同平台节流），页面加载以 `count:'exact', head:true` 读取并显示「已下载 N 次」，插入失败回滚显示。
+  - 云端反馈：下载区下方新增 `#feedback` 深色表单面板（昵称/联系方式可选、内容必填），提交写入 `feedback`，带本地校验、提交中状态、成功清空、42501/网络错误提示与 GitHub Issues 兜底；导航与页脚新增「反馈」锚点。
+  - 降级：SDK 缺失或请求失败时计数保持隐藏、表单提示改走 GitHub Issues；不写 localStorage、不造假数据。
+- 验证：线上 WorkBuddy 页与 GitHub Pages 检查计数展示；Playwright 阻止默认下载点击两个平台按钮后计数与数据库行增加；表单提交成功并回读 `feedback` 行；空内容/断网路径显示明确错误；测试数据已按 id 精确清理。脚本语法 `node --check`、`./check.sh` 通过。

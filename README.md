@@ -165,6 +165,17 @@ cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
 - 桌面端 AI 识别：macOS 走 `native/jp-vision`（Apple Vision + CoreML）；Windows（或缺少原生工具时）走 `vision-onnx/`（`onnxruntime-node`，DirectML 优先、回退 CPU）。Windows 模型清单与各自许可见 [`NOTICE`](NOTICE)。
 - 上传窗口与统计台使用独立持久化会话分区；账号凭据仅保存在本机并由 Electron `safeStorage` 加密。详细安全边界见 [`SECURITY.md`](SECURITY.md)。
 
+## 下载页云服务（WorkBuddy Cloud Service）
+
+下载页（`index.html`）接入了应用「图片试车台下载页」的 WorkBuddy 云服务（数据库模块，前端经 CDN SDK 初始化，`publicConfig` 内联在页面脚本中）：
+
+- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。
+- **云端反馈**：页面底部反馈表单写入 `feedback` 表（`nickname` / `contact` 可选，`content` 必填 1–2000 字，`platform` 自动识别），仅作者在管理端可读，页面不公开展示。
+- **权限（RLS）**：`download_events` 允许 `anon / authenticated` 插入（仅 `mac`/`win`）并公开读取计数；`feedback` 仅允许这两个角色插入，不授予 SELECT/UPDATE/DELETE。
+- **降级**：SDK 未加载或接口失败时，计数保持隐藏、不显示假数据；反馈表单给出明确错误并引导到 GitHub Issues。
+
+表结构与验证记录见 [`HANDOVER.md`](HANDOVER.md) 第 18 节。
+
 ## 许可证 / License
 
 本项目以 **GNU Affero General Public License v3.0 only（AGPL-3.0-only）** 授权，全文见 [`LICENSE`](LICENSE)。第三方组件与数据来源见 [`NOTICE`](NOTICE)。

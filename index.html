@@ -333,6 +333,37 @@ button{font:inherit;color:inherit}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .js .reveal{opacity:1;transform:none}
 }
+
+/* Cloud: download count + feedback panel */
+#feedback{scroll-margin-top:72px}
+.dl-count{display:flex;align-items:center;gap:6px;margin:11px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.09em;color:var(--ink-3)}
+.dl-count b{color:var(--ink);font-weight:700}
+.card-win .dl-count{color:rgba(255,255,255,.5)}
+.card-win .dl-count b{color:var(--gold)}
+.fb-panel{margin-top:26px;background:var(--bar);color:#fff;border:1px solid rgba(0,0,0,.6);padding:34px 36px 36px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.038) 0 1px,transparent 1px,transparent 11px)}
+.fb-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+.fb-head .eyebrow{color:var(--gold)}
+.fb-head h2{margin:10px 0 0;font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.02em;font-weight:900;color:#fff}
+.fb-head p{margin:0;max-width:34em;font-size:12.5px;line-height:1.8;color:rgba(255,255,255,.6)}
+.fb-form{display:grid;gap:14px;position:relative;z-index:1}
+.fb-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fb-form label{display:grid;gap:7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.55);text-transform:uppercase}
+.fb-form input,.fb-form textarea{width:100%;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.2);border-radius:2px;color:#fff;font-family:var(--sans);font-size:14px;line-height:1.6;padding:11px 13px;outline:none;transition:border-color .18s var(--ease),background .18s var(--ease)}
+.fb-form textarea{resize:vertical;min-height:104px}
+.fb-form input::placeholder,.fb-form textarea::placeholder{color:rgba(255,255,255,.32)}
+.fb-form input:focus,.fb-form textarea:focus{border-color:var(--gold);background:rgba(255,255,255,.07)}
+.fb-form .req{color:var(--gold);font-style:normal}
+.fb-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:2px}
+.fb-submit{width:auto;min-width:210px;height:52px;padding:0 22px;font-size:15px;border-color:var(--gold);cursor:pointer;font-family:var(--sans)}
+.fb-submit:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
+.fb-status{margin:0;font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.72);min-height:1.7em}
+.fb-status.ok{color:var(--gold);font-weight:700}
+.fb-status.err{color:#ff9a8a}
+@media (max-width:680px){
+  .fb-panel{padding:26px 20px 28px}
+  .fb-row{grid-template-columns:1fr}
+  .fb-submit{width:100%}
+}
 </style>
 </head>
 <body>
@@ -348,6 +379,7 @@ button{font:inherit;color:inherit}
       <a href="#tools">检查位</a>
       <a href="#local">本地审图</a>
       <a href="#download">下载</a>
+      <a href="#feedback">反馈</a>
       <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
       <a class="nav-cta" href="#download">下载客户端</a>
     </nav>
@@ -478,10 +510,11 @@ button{font:inherit;color:inherit}
               <span class="chip no">Intel Mac 暂不支持</span>
             </div>
 
-            <a class="btn-dl" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
+            <a class="btn-dl" data-dl="mac" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
               <span>下载 DMG</span>
               <span class="r">133 MB <span aria-hidden="true">↓</span></span>
             </a>
+            <p class="dl-count" data-count="mac" hidden>已下载 <b>0</b> 次</p>
 
             <div class="dl-sub">
               <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release ↗</a>
@@ -532,6 +565,7 @@ button{font:inherit;color:inherit}
                 <span class="r">171 MB <span aria-hidden="true">↓</span></span>
               </a>
             </div>
+            <p class="dl-count" data-count="win" hidden>已下载 <b>0</b> 次</p>
 
             <div class="dl-sub">
               <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release ↗</a>
@@ -556,6 +590,33 @@ button{font:inherit;color:inherit}
           <div class="win-pane" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </article>
       </div>
+
+      <div class="fb-panel reveal" id="feedback">
+        <div class="fb-head">
+          <div>
+            <div class="eyebrow">Feedback · 云端反馈</div>
+            <h2>遇到问题？告诉我们</h2>
+          </div>
+          <p>提交的内容会保存到云端，仅作者可见，不会公开展示；不想留联系方式也可以直接提。也欢迎到 GitHub Issues 公开讨论。</p>
+        </div>
+        <form class="fb-form" id="fbForm" novalidate>
+          <div class="fb-row">
+            <label for="fbNick">昵称（可选）
+              <input id="fbNick" name="nickname" maxlength="60" autocomplete="nickname" placeholder="怎么称呼你">
+            </label>
+            <label for="fbContact">联系方式（可选）
+              <input id="fbContact" name="contact" maxlength="200" placeholder="邮箱 / 微信，仅用于回复">
+            </label>
+          </div>
+          <label for="fbContent"><span>问题或建议 <i class="req">*</i></span>
+            <textarea id="fbContent" name="content" maxlength="2000" rows="4" required placeholder="例如：在 Windows 11 上…… ／ 希望增加……"></textarea>
+          </label>
+          <div class="fb-actions">
+            <button class="btn-dl fb-submit" type="submit" id="fbSubmit"><span>提交反馈</span><span class="r">云端保存 ↑</span></button>
+            <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -572,7 +633,8 @@ button{font:inherit;color:inherit}
       <div class="foot-links">
         <a href="#local">本地审图</a>
         <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
-        <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">反馈 ↗</a>
+        <a href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">Issues ↗</a>
+        <a href="#feedback">反馈</a>
         <a href="#download">下载</a>
       </div>
     </div>
@@ -583,6 +645,7 @@ button{font:inherit;color:inherit}
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script>
 (function(){
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -637,7 +700,104 @@ button{font:inherit;color:inherit}
       a.setAttribute('download', name);
     });
   }
+
+  // ===== Cloud service: download counter + feedback =====
+  var CLOUD_CONFIG = {
+    endpoint: 'https://jetphotos-toolbox.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_hAGeg4DPtPANZrHqcXVZqr_vR1JJUw5dOzcV0dcrEEPrkA72BHN9Fxb'
+  };
+  var cloud = null;
+  if (typeof WorkBuddyCloud !== 'undefined') {
+    try { cloud = WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CONFIG); }
+    catch (err) { cloud = null; }
+  }
+  var counts = { mac: null, win: null };
+  function paintCount(platform) {
+    var n = counts[platform];
+    if (typeof n !== 'number') return;
+    document.querySelectorAll('[data-count="' + platform + '"]').forEach(function(el){
+      el.hidden = false;
+      var b = el.querySelector('b');
+      if (b) b.textContent = n.toLocaleString('en-US');
+    });
+  }
+  function loadCount(platform) {
+    if (!cloud) return;
+    cloud.database.from('download_events').select('*', { count: 'exact', head: true }).eq('platform', platform).then(function(res){
+      if (res && !res.error && typeof res.count === 'number') { counts[platform] = res.count; paintCount(platform); }
+    }).catch(function(){});
+  }
+  if (cloud) { loadCount('mac'); loadCount('win'); }
+
+  var lastTrack = {};
+  function trackDownload(platform) {
+    if (!cloud) return;
+    var now = Date.now();
+    if (lastTrack[platform] && now - lastTrack[platform] < 1500) return;
+    lastTrack[platform] = now;
+    counts[platform] = (typeof counts[platform] === 'number' ? counts[platform] + 1 : 1);
+    paintCount(platform);
+    cloud.database.from('download_events').insert({ platform: platform }).then(function(res){
+      if (res && res.error) {
+        if (typeof counts[platform] === 'number') counts[platform] = Math.max(0, counts[platform] - 1);
+        paintCount(platform);
+      }
+    }).catch(function(){});
+  }
+  document.addEventListener('click', function(ev){
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[data-dl]') : null;
+    if (!a) return;
+    trackDownload(a.getAttribute('data-dl') === 'mac' ? 'mac' : 'win');
+  }, true);
+
+  var fbForm = document.getElementById('fbForm');
+  var fbStatus = document.getElementById('fbStatus');
+  var fbSubmit = document.getElementById('fbSubmit');
+  function setFbStatus(msg, cls) {
+    if (!fbStatus) return;
+    fbStatus.textContent = msg;
+    fbStatus.className = 'fb-status' + (cls ? ' ' + cls : '');
+  }
+  function guessPlatform() {
+    var s = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '');
+    if (/win/i.test(s)) return 'win';
+    if (/mac/i.test(s)) return 'mac';
+    return 'other';
+  }
+  if (fbForm && fbStatus && fbSubmit) {
+    fbForm.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var contentEl = document.getElementById('fbContent');
+      var content = contentEl ? contentEl.value.trim() : '';
+      var nickEl = document.getElementById('fbNick');
+      var contactEl = document.getElementById('fbContact');
+      var nickname = nickEl ? nickEl.value.trim() : '';
+      var contact = contactEl ? contactEl.value.trim() : '';
+      if (!content) { setFbStatus('请先填写问题或建议。', 'err'); if (contentEl) contentEl.focus(); return; }
+      if (!cloud) { setFbStatus('当前页面暂时无法连接云端反馈，请通过 GitHub Issues 提交。', 'err'); return; }
+      var row = { content: content, platform: guessPlatform() };
+      if (nickname) row.nickname = nickname;
+      if (contact) row.contact = contact;
+      fbSubmit.disabled = true;
+      setFbStatus('正在提交…', '');
+      cloud.database.from('feedback').insert(row).then(function(res){
+        fbSubmit.disabled = false;
+        if (res && res.error) {
+          if (res.error.code === '42501') setFbStatus('提交被拒绝，请检查填写内容后重试。', 'err');
+          else setFbStatus('提交失败，请稍后重试，或通过 GitHub Issues 反馈。', 'err');
+          return;
+        }
+        if (contentEl) contentEl.value = '';
+        setFbStatus('已收到，谢谢反馈 ✓', 'ok');
+      }).catch(function(){
+        fbSubmit.disabled = false;
+        setFbStatus('网络异常，请稍后重试，或通过 GitHub Issues 反馈。', 'err');
+      });
+    });
+  }
 })();
+
 </script>
 </body>
 </html>
