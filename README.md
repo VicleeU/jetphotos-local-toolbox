@@ -8,6 +8,8 @@
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
+![主界面 · 投稿预检](assets/app-preflight.jpg)
+
 ## 中文简介
 
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
@@ -58,6 +60,24 @@ SHA-256：`9c28f7240211f2974e2cdcef394bbd92eb2043f7ba9f2f0e6fcb50d936fb2f31`
 | 检查更新（桌面端） | 设置 → 关于 / 菜单栏「检查更新…」：对照 GitHub Release 最新版本；GitHub 超时或失败自动回退 WorkBuddy 托管更新清单；发现新版本时在软件内展示更新日志，并可一键前往下载 |
 
 > 本项目不包含官方源代码或官方素材；接口行为与参数均来自公开页面与自身实测样本的回归标定。
+
+## 实机演示 / Screenshots
+
+以下均为实机运行截图（macOS，瑞士航电主题）。
+
+| 快速检查 · 逐项体检 | 快捷上传 · AI 识别注册号 |
+|:---:|:---:|
+| <img src="assets/feature-check.jpg" alt="快速检查" width="100%"/> | <img src="assets/feature-upload.jpg" alt="快捷上传" width="100%"/> |
+
+| AI 找主体 · 自动居中 | 地平线 · 官方网格叠加 |
+|:---:|:---:|
+| <img src="assets/center-detect.jpg" alt="AI 找主体" width="100%"/> | <img src="assets/shot-horizon.jpg" alt="地平线网格" width="100%"/> |
+
+| 亮度直方图（460×220 官方口径） | RGB 三通道直方图 |
+|:---:|:---:|
+| <img src="assets/shot-hist.png" alt="亮度直方图" width="100%"/> | <img src="assets/shot-rgb.png" alt="RGB 三通道" width="100%"/> |
+
+*Quick check / one-click upload with AI registration detection / AI subject centering / horizon grid overlay / luminance & RGB histograms — all computed locally.*
 
 ## English Overview
 
