@@ -1325,6 +1325,44 @@ code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(20,26
 .mset-about .kv{padding:10px 20px;font-size:12px}
 .mset-about .kv span{color:var(--ink2)}
 .mset-about .kv b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ink)}
+.mset-about .kv[hidden]{display:none}
+.mset-upd-ctrl{display:inline-flex;align-items:center;gap:8px;min-width:0;justify-content:flex-end;color:var(--ink2)}
+.mset-about .mset-upd-ctrl{gap:8px}
+.mset-about .mset-upd-status{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.mset-about .mset-upd-status.ok{color:var(--green)}
+.mset-about .mset-upd-status.new{color:var(--fr-gold-deep)}
+.mset-about .mset-upd-status.err{color:var(--coral)}
+.mset-upd-log{margin:2px 20px 16px;border:1px solid rgba(24,30,38,.14);background:#fafbfc;display:flex;flex-direction:column;min-height:0}
+.mset-upd-log[hidden]{display:none}
+.mset-upd-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 12px 6px}
+.mset-upd-head b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;color:var(--ink)}
+.mset-upd-head .mset-upd-date{margin-left:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--ink3)}
+.mset-upd-head .mset-upd-src{font-size:10px;color:var(--ink3);white-space:nowrap}
+.mset-upd-body{max-height:240px;overflow-y:auto;padding:4px 12px 10px;font-size:11.5px;line-height:1.7;color:var(--ink2);border-top:1px solid rgba(24,30,38,.08)}
+.mset-upd-body::-webkit-scrollbar{width:5px}
+.mset-upd-body::-webkit-scrollbar-thumb{background:rgba(24,30,38,.20)}
+.mset-upd-body h4{margin:8px 0 4px;font-size:11.5px;font-weight:700;color:var(--ink)}
+.mset-upd-body p{margin:4px 0}
+.mset-upd-body ul,.mset-upd-body ol{margin:4px 0;padding-left:18px}
+.mset-upd-body li{margin:2px 0}
+.mset-upd-body code{padding:1px 4px;border-radius:3px;background:rgba(24,30,38,.07);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--ink)}
+.mset-upd-body a{color:var(--blue);text-decoration:none}
+.mset-upd-body a:hover{text-decoration:underline}
+.mset-upd-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid rgba(24,30,38,.09);background:#ffffff}
+.mset-upd-link{font-size:11px;color:var(--ink2);text-decoration:none;border-bottom:1px solid rgba(24,30,38,.24);padding-bottom:1px;cursor:pointer}
+.mset-upd-link:hover{color:var(--ink);border-bottom-color:rgba(24,30,38,.55)}
+/* 检查更新按钮 · 瑞士航电（直角 + 航空金） */
+#stUpdBtn{height:27px;padding:0 13px;border:1px solid #d4a708;border-radius:0;background:var(--fr-gold);color:var(--ink);font-weight:700;letter-spacing:.01em;box-shadow:none}
+#stUpdBtn:hover:not(:disabled){background:var(--fr-gold-hi);border-color:#c79b00;color:var(--ink)}
+#stUpdBtn:active:not(:disabled){transform:scale(.96);background:#e8bb10;border-color:#c79b00;color:var(--ink)}
+#stUpdBtn:disabled{opacity:.55}
+#stUpdBtn:focus-visible{outline:2px solid rgba(245,197,24,.55);outline-offset:2px}
+#stUpdDlBtn{height:28px;padding:0 14px;border:1px solid var(--bar-line);border-radius:0;background:var(--bar);color:var(--fr-gold);font-weight:700;box-shadow:none}
+#stUpdDlBtn:hover:not(:disabled){background:var(--bar2);border-color:var(--bar-line);color:var(--fr-gold-hi)}
+#stUpdDlBtn:active:not(:disabled){transform:scale(.96);background:var(--bar-line);border-color:var(--bar-line);color:var(--fr-gold)}
+#stUpdDlBtn:focus-visible{outline:2px solid rgba(245,197,24,.55);outline-offset:2px}
+.brand-ver.has-upd{position:relative}
+.brand-ver.has-upd::after{content:'';position:absolute;top:-3px;right:-3px;width:6px;height:6px;border-radius:50%;background:var(--fr-gold);box-shadow:0 0 0 1.5px var(--bar)}
 .mset-foot{
   margin-top:auto;padding:12px 20px;background:#fafbfc;
   border-top:1px solid rgba(24,30,38,.10);
@@ -2422,6 +2460,21 @@ html[data-theme="clear-daylight"] .mset-actions .btn.danger:active:not(:disabled
 html[data-theme="clear-daylight"] .mset-actions .btn.danger.arm{background:var(--lg-bad);border-color:transparent;color:#ffffff;box-shadow:none}
 html[data-theme="clear-daylight"] .mset-actions .btn.danger.arm:hover:not(:disabled){background:#b91c1c;border-color:transparent;color:#ffffff;box-shadow:none}
 html[data-theme="clear-daylight"] .mset-about .kv{background:transparent;border-bottom-color:var(--lg-hairline)}
+html[data-theme="clear-daylight"] .mset-upd-log{background:rgba(255,255,255,.80);border-color:var(--lg-hairline);border-radius:12px;overflow:hidden}
+html[data-theme="clear-daylight"] .mset-upd-body{border-top-color:var(--lg-hairline)}
+html[data-theme="clear-daylight"] .mset-upd-foot{background:rgba(241,246,253,.55);border-top-color:var(--lg-hairline)}
+html[data-theme="clear-daylight"] .mset-upd-link{color:var(--ink2);border-bottom-color:rgba(15,23,42,.22)}
+html[data-theme="clear-daylight"] .mset-about .mset-upd-status.new{color:var(--lg-accent)}
+/* 检查更新按钮 · 晴空琉璃（玻璃胶囊 + 系统蓝） */
+html[data-theme="clear-daylight"] #stUpdBtn{background:rgba(255,255,255,.90);border:1px solid rgba(15,23,42,.12);border-radius:10px;color:var(--lg-accent);font-weight:600;box-shadow:0 .5px 1px rgba(15,23,42,.06)}
+html[data-theme="clear-daylight"] #stUpdBtn:hover:not(:disabled){background:#ffffff;border-color:rgba(0,122,255,.35);color:var(--lg-accent-hover);box-shadow:0 .5px 1px rgba(15,23,42,.06)}
+html[data-theme="clear-daylight"] #stUpdBtn:active:not(:disabled){background:rgba(0,122,255,.10);border-color:rgba(0,122,255,.30);color:var(--lg-accent-active);box-shadow:none}
+html[data-theme="clear-daylight"] #stUpdBtn:disabled{opacity:.55}
+html[data-theme="clear-daylight"] #stUpdBtn:focus-visible{outline:2px solid rgba(0,122,255,.40);outline-offset:2px}
+html[data-theme="clear-daylight"] #stUpdDlBtn{background:var(--lg-accent);border-color:transparent;border-radius:10px;color:#ffffff;font-weight:600;box-shadow:0 1px 2px rgba(0,122,255,.22)}
+html[data-theme="clear-daylight"] #stUpdDlBtn:hover:not(:disabled){background:var(--lg-accent-hover);border-color:transparent;color:#ffffff}
+html[data-theme="clear-daylight"] #stUpdDlBtn:active:not(:disabled){background:var(--lg-accent-active);border-color:transparent;color:#ffffff;transform:scale(.96);box-shadow:none}
+html[data-theme="clear-daylight"] #stUpdDlBtn:focus-visible{outline:2px solid rgba(0,122,255,.40);outline-offset:2px}
 html[data-theme="clear-daylight"] .mset-foot{background:rgba(241,246,253,.65);border-top-color:var(--lg-hairline)}
 
 /* 上传原文件弹窗 (#uploadModal) */
@@ -3058,6 +3111,24 @@ html[data-theme="clear-daylight"] .mup-rebtn{border-radius:10px}
           <div class="mset-about">
             <div class="kv"><span>软件名称</span><b>图片试车台 · JetPhotos 本地审图工具箱</b></div>
             <div class="kv"><span>当前版本</span><b id="stVer">v1.0.4</b></div>
+            <div class="kv" id="stUpdRow">
+              <span>检查更新</span>
+              <span class="mset-upd-ctrl">
+                <b id="stUpdStatus" class="mset-upd-status">尚未检查</b>
+                <button type="button" class="mset-row-btn" id="stUpdBtn">检查更新</button>
+              </span>
+            </div>
+            <div class="mset-upd-log" id="stUpdLog" hidden>
+              <div class="mset-upd-head">
+                <div><b id="stUpdVer">v0.0.0</b><span class="mset-upd-date" id="stUpdDate"></span></div>
+                <span class="mset-upd-src" id="stUpdSrc"></span>
+              </div>
+              <div class="mset-upd-body" id="stUpdBody"></div>
+              <div class="mset-upd-foot">
+                <a class="mset-upd-link" id="stUpdRelLink" href="#" rel="noopener">查看完整发布页 ↗</a>
+                <button type="button" class="mset-row-btn" id="stUpdDlBtn">下载更新</button>
+              </div>
+            </div>
             <div class="kv"><span>AI 识别引擎</span><b id="stEngine">主体识别 · 脏点排查（CoreML / Vision）</b></div>
             <div class="kv"><span>运行环境</span><b id="stEnv">—</b></div>
             <div class="mset-foot">所有预检、直方图统计、1:1 官方均衡除尘与 CMOS 脏点识别均在本地离线完成；仅在主动点击「获取官方除尘图 / 官方直方图」时，才通过中转服务生成临时公网直链供 JetPhotos 官方接口校验。</div>
@@ -9609,6 +9680,8 @@ if(window.__jpDesktop && typeof window.__jpDesktop.onOpenFile === 'function'){
     if(next){
       refreshSettingsStats();
       setModal(sm, openSet, true);
+      var actTab = document.querySelector('#msetRailList .mset-tab.active');
+      if(actTab && actTab.dataset.stab === 'about') updAboutShown();
       updateSettingsRailIndicator(true);
     }
   });
@@ -9638,8 +9711,211 @@ if(window.__jpDesktop && typeof window.__jpDesktop.onOpenFile === 'function'){
     if(main) main.scrollTop = 0;
     if(key === 'cache') refreshSettingsStats();
     else resetClearAllArm();
+    if(key === 'about') updAboutShown();
     updateSettingsRailIndicator(instant);
   }
+
+  /* ---------- 检查更新（桌面端 · 设置 → 关于） ---------- */
+  var updBusy = false;
+  var updData = null;
+  function updErrText(code){
+    if(!code) return '未知错误';
+    var map = {
+      timeout: '连接超时，请检查网络或代理',
+      network: '网络不可用，请稍后重试',
+      bad_response: '更新服务返回异常数据',
+      no_asset: '新版本暂未提供当前系统的安装包',
+      no_cache: '尚未检查'
+    };
+    if(map[code]) return map[code];
+    var m = /^http_(\d+)$/.exec(String(code));
+    if(m){
+      var st = parseInt(m[1], 10);
+      if(st === 403 || st === 429) return '请求被限流，请稍后再试';
+      if(st >= 500) return '更新服务暂时不可用（HTTP ' + st + '）';
+      return '更新服务返回错误（HTTP ' + st + '）';
+    }
+    return '检查失败（' + code + '）';
+  }
+  function updEsc(v){
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function updInline(escaped){
+    var t = escaped;
+    t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function(_m, text, url){
+      return '<a href="' + url + '" data-ext="1" rel="noopener">' + text + '</a>';
+    });
+    return t;
+  }
+  function updRenderMarkdown(md){
+    if(!md) return '';
+    var lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+    var out = [];
+    var list = '';
+    function closeList(){ if(list){ out.push('</' + list + '>'); list = ''; } }
+    for(var i = 0; i < lines.length; i++){
+      var line = lines[i].trim();
+      if(!line){ closeList(); continue; }
+      var h = /^#{1,6}\s+(.*)$/.exec(line);
+      if(h){ closeList(); out.push('<h4>' + updInline(updEsc(h[1])) + '</h4>'); continue; }
+      var ul = /^[-*•]\s+(.*)$/.exec(line);
+      if(ul){
+        if(list !== 'ul'){ closeList(); out.push('<ul>'); list = 'ul'; }
+        out.push('<li>' + updInline(updEsc(ul[1])) + '</li>'); continue;
+      }
+      var ol = /^\d+[.、)]\s+(.*)$/.exec(line);
+      if(ol){
+        if(list !== 'ol'){ closeList(); out.push('<ol>'); list = 'ol'; }
+        out.push('<li>' + updInline(updEsc(ol[1])) + '</li>'); continue;
+      }
+      closeList();
+      out.push('<p>' + updInline(updEsc(line)) + '</p>');
+    }
+    closeList();
+    return out.join('');
+  }
+  function updFmtDate(v){
+    if(!v) return '';
+    var d = new Date(v);
+    if(isNaN(d.getTime())) return '';
+    var p = function(n){ return n < 10 ? ('0' + n) : String(n); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function updSetDot(on){
+    var bv = document.getElementById('brandVer');
+    if(!bv) return;
+    bv.classList.toggle('has-upd', !!on);
+    if(on) bv.title = '发现新版本 v' + ((updData && updData.latest) || '');
+    else bv.removeAttribute('title');
+  }
+  function updRender(){
+    var elStatus = document.getElementById('stUpdStatus');
+    var elBtn = document.getElementById('stUpdBtn');
+    var elLog = document.getElementById('stUpdLog');
+    if(!elStatus || !elBtn) return;
+    var setStatus = function(text, cls){
+      elStatus.textContent = text;
+      elStatus.className = 'mset-upd-status' + (cls ? (' ' + cls) : '');
+    };
+    if(updBusy){
+      setStatus('检查中…', '');
+      elBtn.disabled = true; elBtn.textContent = '检查中…';
+      return;
+    }
+    elBtn.disabled = false;
+    var hasLog = false;
+    if(!updData || updData.error === 'no_cache'){
+      setStatus('尚未检查', ''); elBtn.textContent = '检查更新'; updSetDot(false);
+    } else if(updData.ok === false){
+      setStatus('检查失败：' + updErrText(updData.error), 'err'); elBtn.textContent = '重试'; updSetDot(false);
+    } else if(!updData.hasUpdate){
+      setStatus('已是最新', 'ok'); elBtn.textContent = '检查更新'; updSetDot(false);
+    } else {
+      setStatus('发现新版本 v' + updData.latest, 'new'); elBtn.textContent = '重新检查'; hasLog = true; updSetDot(true);
+    }
+    if(elLog){
+      elLog.hidden = !hasLog;
+      if(hasLog){
+        var verEl = document.getElementById('stUpdVer');
+        var dateEl = document.getElementById('stUpdDate');
+        var srcEl = document.getElementById('stUpdSrc');
+        var bodyEl = document.getElementById('stUpdBody');
+        var relEl = document.getElementById('stUpdRelLink');
+        var dlEl = document.getElementById('stUpdDlBtn');
+        if(verEl) verEl.textContent = 'v' + updData.latest;
+        if(dateEl) dateEl.textContent = updFmtDate(updData.releasedAt);
+        var srcMap = { github:'GitHub Release', workbuddy:'WorkBuddy 线路', gpages:'GitHub Pages 线路', cache:'缓存' };
+        if(srcEl) srcEl.textContent = '来源：' + (srcMap[updData.source] || updData.source || '—');
+        if(bodyEl) bodyEl.innerHTML = updRenderMarkdown(updData.notes) || '<p>该版本未提供更新说明。</p>';
+        if(relEl){
+          if(updData.releaseUrl){ relEl.style.display = ''; relEl.setAttribute('href', updData.releaseUrl); }
+          else { relEl.style.display = 'none'; }
+        }
+        if(dlEl){
+          var hasAsset = !!(updData.asset && updData.asset.urls && updData.asset.urls.length);
+          dlEl.style.display = hasAsset ? '' : 'none';
+        }
+      }
+    }
+  }
+  function updCheck(force){
+    var p = window.__jpDesktop;
+    if(!p || typeof p.checkForUpdates !== 'function') return Promise.resolve(null);
+    if(updBusy) return Promise.resolve(null);
+    updBusy = true;
+    updRender();
+    return p.checkForUpdates(!!force).then(function(res){
+      updBusy = false;
+      if(res && typeof res === 'object') updData = res;
+      updRender();
+      return res;
+    }).catch(function(){
+      updBusy = false;
+      updData = { ok:false, error:'network', checkedAt: new Date().toISOString(), attempts:[] };
+      updRender();
+      return null;
+    });
+  }
+  function updAboutShown(){
+    var p = window.__jpDesktop;
+    if(!p || typeof p.getUpdateState !== 'function'){ updRender(); return; }
+    p.getUpdateState().then(function(st){
+      var stale = !st || !st.checkedAt || (Date.now() - Date.parse(st.checkedAt)) > (24 * 3600 * 1000);
+      if(st && st.checkedAt) updData = st;
+      updRender();
+      if(stale && !updBusy) updCheck(false);
+    }).catch(function(){ updRender(); });
+  }
+  (function initUpdater(){
+    var p = window.__jpDesktop;
+    var row = document.getElementById('stUpdRow');
+    if(!p){
+      if(row) row.hidden = true;
+      return;
+    }
+    var elBtn = document.getElementById('stUpdBtn');
+    if(elBtn) elBtn.addEventListener('click', function(){ updCheck(true); });
+    var dlEl = document.getElementById('stUpdDlBtn');
+    if(dlEl) dlEl.addEventListener('click', function(){
+      var url = updData && updData.asset && updData.asset.urls && updData.asset.urls[0];
+      if(url && typeof p.openExternal === 'function') p.openExternal(url);
+    });
+    var relEl = document.getElementById('stUpdRelLink');
+    if(relEl) relEl.addEventListener('click', function(e){
+      e.preventDefault();
+      var url = (updData && updData.releaseUrl) || relEl.getAttribute('href');
+      if(url && /^https:\/\//i.test(url) && typeof p.openExternal === 'function') p.openExternal(url);
+    });
+    var bodyEl = document.getElementById('stUpdBody');
+    if(bodyEl) bodyEl.addEventListener('click', function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[data-ext]') : null;
+      if(!a) return;
+      e.preventDefault();
+      var u = a.getAttribute('href');
+      if(u && /^https:\/\//i.test(u) && typeof p.openExternal === 'function') p.openExternal(u);
+    });
+    if(typeof p.onOpenAbout === 'function'){
+      p.onOpenAbout(function(){
+        closeAllModals();
+        setModal(sm, openSet, true);
+        selectSettingsTab('about', true);
+        updAboutShown();
+      });
+    }
+    if(typeof p.onUpdateResult === 'function'){
+      p.onUpdateResult(function(res){
+        if(!updBusy && res && res.checkedAt){ updData = res; updRender(); }
+      });
+    }
+    if(typeof p.getUpdateState === 'function'){
+      p.getUpdateState().then(function(st){
+        if(st && st.checkedAt && !updData){ updData = st; updRender(); }
+      }).catch(function(){});
+    }
+    updRender();
+  })();
   $$('#msetRailList .mset-tab').forEach(function(b){
     b.addEventListener('click', function(){
       if(b.classList.contains('active')) return;

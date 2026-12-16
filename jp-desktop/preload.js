@@ -29,6 +29,22 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
   getHistoryCacheInfo: () => ipcRenderer.invoke('jp:history-cache-info'),
   clearHistoryCache: () => ipcRenderer.invoke('jp:history-cache-clear'),
   getStorageSummary: () => ipcRenderer.invoke('jp:storage-summary'),
+  checkForUpdates: (force) => ipcRenderer.invoke('jp:update-check', force === true),
+  getUpdateState: () => ipcRenderer.invoke('jp:update-state'),
+  onOpenAbout: (cb) => {
+    if (typeof cb !== 'function') return;
+    ipcRenderer.removeAllListeners('jp:open-about');
+    ipcRenderer.on('jp:open-about', () => {
+      cb();
+    });
+  },
+  onUpdateResult: (cb) => {
+    if (typeof cb !== 'function') return;
+    ipcRenderer.removeAllListeners('jp:update-result');
+    ipcRenderer.on('jp:update-result', (_event, payload) => {
+      if (payload && typeof payload === 'object') cb(payload);
+    });
+  },
   onUploadStatus: (cb) => {
     if (typeof cb !== 'function') return;
     ipcRenderer.removeAllListeners('jp:upload-status');

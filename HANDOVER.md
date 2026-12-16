@@ -612,3 +612,23 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **GitHub Release**：`v1.0.4`，资产：`jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg(.sha256)`、`jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe(.sha256)`；下载页链接均指向该 Release。
 - **构建环境注意**：本机 WorkBuddy 运行时有 node 批量删除守卫（单轮 fs.rm 超过 50 次会报 `SAFE_DELETE_BULK_CONFIRM_REQUIRED`），electron-builder 裁剪 Electron 多语言包时会被拦下。临时绕过办法：手工生成仅保留 `zh-CN.pak`/`en-US.pak`（mac 为 `zh_CN.lproj`/`en.lproj`）的 Electron zip 放到本地目录，用 `-c.electronDist=<目录>` 构建；`afterPack` 随后报告 pruned 0。普通机器直接跑 `npm run build:win` / `scripts/build-dist.sh` 即可，不受影响。
 - **未做的验证**：Windows 安装包未在 Windows 上实机运行（仅完成打包、PE 图标/VersionInfo 校验、ONNX+DirectML+sharp 原生依赖完整性与 7 个模型完整性检查）；macOS 安装包沿用 1.0.3 已验证的在线连接路径（同一份 Electron 45 + 同一份统计台代码），仅重新打包与升版本。
+
+
+## 27. 新增「设置 → 关于 · 检查更新」+ 更新日志展示（2026-12-16 夜，仍为 v1.0.4 重建）
+
+- **功能**：桌面端「设置 → 关于」新增「检查更新」行与更新日志卡片；macOS 应用菜单 / Windows「帮助」菜单新增「检查更新…」；发现新版本时顶栏版本号亮金色小圆点。
+- **检查线路（主进程 `jp-desktop/updater.js`，不新增依赖）**：
+  1. `https://api.github.com/repos/VicleeU/jetphotos-local-toolbox/releases/latest`（单次超时 4s）
+  2. GitHub 超时/失败（5xx、403、非 JSON、无当前平台资产）→ WorkBuddy 托管静态清单 `https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=N4SUKPRBYB`
+  3. 再失败 → GitHub Pages 同款清单 `https://vicleeu.github.io/jetphotos-local-toolbox/update/latest.json`
+  - 结果 24h 缓存于 `userData/update-cache.json`；`force=true`（点按钮/菜单）跳过时间缓存。预发布版本不提示。
+- **更新日志**：GitHub `body` / 清单 `notes` 都归一化为 Markdown 文本；渲染端 `updRenderMarkdown()` 先整体 HTML 转义再白名单转换标题/列表/粗体/行内代码/https 链接（`javascript:` 链接不生成 `<a>`），外链与下载按钮经主进程 `openExternal` 打开；`WorkBuddy` 清单自带 `notes`，回退时日志照常展示。
+- **IPC / preload**：`jp:update-check`、`jp:update-state`；`preload` 暴露 `checkForUpdates / getUpdateState / onOpenAbout / onUpdateResult`；`main.js` 启动 2.5s 后静默检查并推送 `jp:update-result`；菜单「检查更新…」发 `jp:open-about` 让主窗口打开设置并切到关于页。
+- **关于页 UI 主题适配**：瑞士航电=直角+航空金按钮（检查=金底黑字，下载=炭黑底金字）；晴空琉璃=玻璃胶囊（检查=白玻璃蓝字，下载=系统蓝底白字）；XSS 渲染已在 mock 中验证（`<script>`/`<img onerror>` 只以文本出现）。
+- **测试**：`jp-desktop/tests/updater.test.js`（`npm run test:update`，11 项全过）；Electron 开发模式用本地 mock 验证 已最新 / 发现新版本（GitHub）/ GitHub 超时回退 WorkBuddy / 全部失败 / 畸形 JSON 共 5 种状态；`./check.sh syntax / copy / ui` 全绿。
+- **发布物（1.0.4 重建，Electron 45.7.0）**：
+  - macOS DMG `jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg`（164,353,054 bytes）SHA-256 `e5d594fb32ac6ec05ed61d9520d894b23f40c548bb4aab3ebefba5ef9030edf3`；`/Applications/图片试车台.app` 已更新。
+  - Windows Setup `图片试车台-Setup-1.0.4-win-x64.exe`（208,493,052 bytes）SHA-256 `deab29377420e6d90d03f65a1015fe65ee4ef7fd324ddf1ea37c8c2592066cea`，`release-win/` 与 `download-site/dl/` 同名 ASCII 文件已替换。
+  - GitHub Release `v1.0.4` 说明与四份资产已用 `gh release edit/upload --clobber` 替换；下载页 `index.html` SHA 已更新。
+- **更新清单**：新增 `download-site/scripts/gen-update-manifest.js` 与 `download-site/update/release-notes-1.0.4.md`，生成 `download-site/update/latest.json`（含 macOS/Windows 大小、SHA-256、notes；Windows `urls` 先 WorkBuddy `dl/` 镜像后 GitHub）；推送 GitHub Pages 并在 WorkBuddy 重新发布 `download-site/`（同应用 `wbapp_hAGeg4DPtPANZrHqcXVZqr`，链接与分享码不变）。
+- **注意**：1.0.4 自身的检查结果就是「已是最新」；下一次发版（如 1.1.0）打新的非 prerelease Release 后各端会自动提示并展示更新日志。

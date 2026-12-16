@@ -17,7 +17,8 @@
     "build:win": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win nsis --x64",
     "install:mac": "rm -rf '/Applications/图片试车台.app' '/Applications/JETPHOTOS本地工具箱.app' && ditto 'dist/mac-arm64/图片试车台.app' '/Applications/图片试车台.app'",
     "build:dmg": "ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --mac dmg",
-    "build:dist": "bash scripts/build-dist.sh"
+    "build:dist": "bash scripts/build-dist.sh",
+    "test:update": "node --test tests/updater.test.js"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -41,6 +42,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
       "jp-stats/index.js",
       "jp-upload/index.js",
       "jp-history/index.js",

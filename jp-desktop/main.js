@@ -9,6 +9,7 @@ const path = require('path');
 const jpStats = require('./jp-stats');
 const jpUpload = require('./jp-upload');
 const jpHistory = require('./jp-history');
+const jpUpdater = require('./updater');
 
 const APP_NAME = '图片试车台';
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jpe', '.png', '.webp', '.gif', '.bmp']);
@@ -24,6 +25,7 @@ const MIME_MAP = {
 
 let mainWindow = null;
 let rendererReady = false;
+let pendingOpenAbout = false;
 const pendingFiles = [];
 const recentFiles = [];
 let currentIndex = -1;
@@ -130,6 +132,19 @@ function updateWindowTitle(filePath) {
   mainWindow.setTitle(`${base}${suffix} — ${APP_NAME}`);
 }
 
+function openSettingsAbout() {
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (typeof mainWindow.isMinimized === 'function' && mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (rendererReady) {
+    mainWindow.webContents.send('jp:open-about');
+  } else {
+    pendingOpenAbout = true;
+  }
+}
+
 async function sendFileAtIndex(idx, fromExternal) {
   if (idx < 0 || idx >= recentFiles.length) return;
   if (!mainWindow || mainWindow.isDestroyed() || !rendererReady) return;
@@ -231,6 +246,7 @@ function rebuildMenu() {
           label: APP_NAME,
           submenu: [
             { role: 'about', label: `关于 ${APP_NAME}` },
+            { label: '检查更新…', click: () => openSettingsAbout() },
             { type: 'separator' },
             { role: 'services', label: '服务' },
             { type: 'separator' },
@@ -347,6 +363,11 @@ function rebuildMenu() {
       label: '帮助',
       submenu: [
         {
+          label: '检查更新…',
+          click: () => openSettingsAbout()
+        },
+        { type: 'separator' },
+        {
           label: 'Lightroom 导出联动设置指引',
           click: () => showLrGuide()
         }
@@ -462,6 +483,10 @@ function createWindow() {
 /* ---------- IPC ---------- */
 ipcMain.on('jp:renderer-ready', () => {
   rendererReady = true;
+  if (pendingOpenAbout && mainWindow && !mainWindow.isDestroyed()) {
+    pendingOpenAbout = false;
+    mainWindow.webContents.send('jp:open-about');
+  }
   if (recentFiles.length > 0 && pendingFiles.length > 0) {
     const last = pendingFiles[pendingFiles.length - 1];
     pendingFiles.length = 0;
@@ -698,6 +723,19 @@ ipcMain.handle('jp:detect-registration', async (_event, filePath, dataUrl) => {
   }
 });
 
+/* ---------- 检查更新 ---------- */
+ipcMain.handle('jp:update-check', (_event, force) => jpUpdater.checkForUpdate({
+  force: force === true,
+  currentVersion: app.getVersion(),
+  platform: process.platform,
+  arch: process.arch,
+  userDataDir: app.getPath('userData')
+}));
+ipcMain.handle('jp:update-state', () => jpUpdater.getUpdateState({
+  currentVersion: app.getVersion(),
+  userDataDir: app.getPath('userData')
+}));
+
 /* ---------- 单实例 & 启动事件 ---------- */
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -735,6 +773,21 @@ if (!gotLock) {
     const startupImgs = extractImageArgs(process.argv);
     if (startupImgs.length) enqueueFiles(startupImgs, true);
     createWindow();
+
+    // 启动后静默检查一次更新（24h 缓存生效时只是读本地文件，不发网络请求）
+    setTimeout(() => {
+      jpUpdater.checkForUpdate({
+        force: false,
+        currentVersion: app.getVersion(),
+        platform: process.platform,
+        arch: process.arch,
+        userDataDir: app.getPath('userData')
+      }).then((result) => {
+        if (result && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('jp:update-result', result);
+        }
+      }).catch(() => {});
+    }, 2500);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

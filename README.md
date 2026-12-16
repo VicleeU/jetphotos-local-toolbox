@@ -27,7 +27,7 @@ xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
 安装包：`jetphotos-local-toolbox-1.0.4-macOS-arm64.dmg`（157 MB）
-SHA-256：`24b59c909da3fa3901624f6afd8ec18611d444e00ddc24ac7fcf738dbf673fa3`
+SHA-256：`e5d594fb32ac6ec05ed61d9520d894b23f40c548bb4aab3ebefba5ef9030edf3`
 
 ### 安装 · Windows（10 / 11，x64）
 
@@ -36,7 +36,7 @@ SHA-256：`24b59c909da3fa3901624f6afd8ec18611d444e00ddc24ac7fcf738dbf673fa3`
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
 安装包：`jetphotos-local-toolbox-1.0.4-Setup-win-x64.exe`（199 MB）
-SHA-256：`5dad47fcb390eeeb0b5499a6a60460fd882d681764d03adb8eb78076d513af39`
+SHA-256：`deab29377420e6d90d03f65a1015fe65ee4ef7fd324ddf1ea37c8c2592066cea`
 
 v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 156），修复内置 JP 统计台被 Cloudflare 判定为可疑客户端、一直卡在安全验证页而无法在线连接的问题；统计台与快捷上传窗口的挑战页识别补全繁体中文文案；Windows 版同时包含此前 v1.0.2 的界面文案与图标适配（快捷键 `Ctrl+O / Ctrl+V / Ctrl+[ / Ctrl+] / Ctrl+Shift+E`、安装脚本重建快捷方式图标等）。
 
@@ -57,6 +57,7 @@ v1.0.4 更新（macOS / Windows 统一）：升级 Electron 45.7.0（Chromium 15
 | 快捷上传（桌面端） | 一键直达 JetPhotos / Planespotters 上传页，经 CDP 直接挂载原文件，0 压缩、0 重编码、保留 EXIF/ICC |
 | 统计台（桌面端） | 独立窗口的 JetPhotos 摄影师统计面板，支持离线快照与 FR24 实时航班 |
 | 主题 | 瑞士航电（默认）、晴空琉璃等界面主题 |
+| 检查更新（桌面端） | 设置 → 关于 / 菜单栏「检查更新…」：对照 GitHub Release 最新版本；GitHub 超时或失败自动回退 WorkBuddy 托管更新清单；发现新版本时在软件内展示更新日志，并可一键前往下载 |
 
 > 本项目不包含官方源代码或官方素材；接口行为与参数均来自公开页面与自身实测样本的回归标定。
 
