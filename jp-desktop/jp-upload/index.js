@@ -36,7 +36,13 @@ const CHROMIUM_MAJOR = CHROME_VERSION.split('.')[0] || '134';
 const EDGE_MAJOR = CHROMIUM_MAJOR;
 const EDGE_BUILD_BY_MAJOR = { 134: '134.0.3124.72' };
 const EDGE_FULL_VERSION = EDGE_BUILD_BY_MAJOR[EDGE_MAJOR] || (EDGE_MAJOR + '.0.0.0');
-const EDGE_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + CHROMIUM_MAJOR + '.0.0.0 Safari/537.36 Edg/' + EDGE_MAJOR + '.0.0.0';
+const IS_WIN = process.platform === 'win32';
+const EDGE_UA = IS_WIN
+  ? ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + CHROMIUM_MAJOR + '.0.0.0 Safari/537.36 Edg/' + EDGE_MAJOR + '.0.0.0')
+  : ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + CHROMIUM_MAJOR + '.0.0.0 Safari/537.36 Edg/' + EDGE_MAJOR + '.0.0.0');
+const EDGE_CH_PLATFORM = IS_WIN ? '"Windows"' : '"macOS"';
+const EDGE_META_PLATFORM = IS_WIN ? 'Windows' : 'macOS';
+const EDGE_NAV_PLATFORM = IS_WIN ? 'Win32' : 'MacIntel';
 const EDGE_SEC_CH_UA = '"Chromium";v="' + CHROMIUM_MAJOR + '", "Not:A-Brand";v="24", "Microsoft Edge";v="' + EDGE_MAJOR + '"';
 const EDGE_ACCEPT_LANGS = ['zh-Hans-CN', 'zh-CN', 'zh', 'en', 'en-GB', 'en-US'];
 const EDGE_UA_BRANDS = [
@@ -78,7 +84,7 @@ function installUploadHeaderHook(ses) {
       const out = {
         'sec-ch-ua': EDGE_SEC_CH_UA,
         'sec-ch-ua-mobile': '?0',
-        'sec-ch-ua-platform': '"macOS"'
+        'sec-ch-ua-platform': EDGE_CH_PLATFORM
       };
       for (const k of NAV_HEADER_ORDER) {
         if (k === 'user-agent') out[k] = EDGE_UA;
@@ -102,7 +108,7 @@ function buildEdgeUaMetadata() {
     brands: EDGE_UA_BRANDS,
     fullVersionList: EDGE_UA_FULL_VERSIONS,
     fullVersion: EDGE_FULL_VERSION,
-    platform: 'macOS',
+    platform: EDGE_META_PLATFORM,
     platformVersion: platformVersion,
     architecture: architecture,
     model: '',
@@ -129,7 +135,7 @@ async function applyEdgeProfile(target, opts) {
     await wc.debugger.sendCommand('Emulation.setUserAgentOverride', {
       userAgent: EDGE_UA,
       acceptLanguage: EDGE_ACCEPT_LANGS.join(','),
-      platform: 'MacIntel',
+      platform: EDGE_NAV_PLATFORM,
       userAgentMetadata: buildEdgeUaMetadata()
     });
     if (options.bootstrap) {

@@ -477,3 +477,35 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - 仓库根目录同时托管下载页（GitHub Pages 使用根 `index.html`），应用源码位于 `jetphotos-tools/`、`jp-desktop/`、`jp-relay/`、`jp-train/`。
 - 不随仓库分发：`jp-desktop/node_modules/`、`jp-desktop/dist/`、`jp-train/` 的训练数据/权重/虚拟环境、`download-site/dl/` 镜像 DMG、实验抓取图片及宣传片渲染产物。
 - 第三方组件与数据来源见 `NOTICE`；贡献方式见 `CONTRIBUTING.md`。
+
+---
+
+## 14. Windows 版与下载页更新（2026-12-16 晚）
+
+### 14.1 新增源码（已并入仓库提交）
+
+- `jp-desktop/vision-onnx/`：Windows 本地视觉推理（`index.js` 入口 + `meta.js` 元数据/EXIF、`fuselage.js` 主体分割与飞机定位、`dust.js` 灰尘检测、`registration.js` 注册号 OCR；基于 `onnxruntime-node`，Windows 上优先 DirectML、失败回退 CPU）。
+- `jp-desktop/models-win/`（约 94 MB，8 个文件）：`jp-pose.onnx`（与 macOS CoreML 同一 YOLO11s-Pose，AGPL-3.0）、`jp-dust.onnx` / `jp-dust-refiner.onnx` / `jp-dust-refiner-v14.onnx`（项目自训）、`rmbg-1.4.onnx`（BRIA RMBG 1.4，非商用许可）、`ppocr_det.onnx` / `ppocr_rec_en.onnx` / `ppocr_dict_en.txt`（PaddleOCR，Apache-2.0）。许可清单见 `NOTICE` 第 11 条。
+- `jp-desktop/package.json`：新增 `onnxruntime-node`、`sharp` 依赖（`asarUnpack` 原生模块），`files` 改为按平台 `extraResources`；新增 `build:win`（`electron-builder --win nsis portable --x64`）与 `build:dist`；`afterPack` 接入 `scripts/after-pack.js`（macOS 裁剪 `.lproj`、Windows 裁剪 Electron 语言包到 `zh-CN` / `en-US`）。`package-lock.json` 同步。
+- `jp-desktop/main.js` / `jp-upload/index.js` / `jp-stats/index.js`：Windows 适配（`setTitleBarOverlay` 隐藏标题栏样式、`icon.ico` 窗口图标、导出说明与菜单/路径文案按平台切换、ONNX 视觉入口 `useOnnxVision()`、`assets` 体积统计加 `models-win`）。
+- `jetphotos-tools/index.html`：新增 `html.is-win-desktop` 布局微调（顶栏右侧留出窗口控制区 148px、晴空琉璃面板 top 44px）；居中工具的识别引擎文案在 Windows 下显示「AI 视觉自动识别」。`图片试车台.html` 副本同步。
+- `jp-desktop/build/icon.ico`（Windows 应用/安装器图标）与 `jp-desktop/.npmrc`（`registry=https://registry.npmmirror.com`）。
+
+### 14.2 构建产物
+
+- `jp-desktop/dist/图片试车台-Setup-1.0.0-win-x64.exe`：179,747,858 B（171 MB），SHA-256 `30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca`（NSIS 安装版，`oneClick: false`，可选安装目录，建桌面/开始菜单快捷方式，图标 `build/icon.ico`）。
+- `jp-desktop/dist/图片试车台-Portable-1.0.0-win-x64.exe`：179,434,194 B（171 MB），SHA-256 `c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811`（便携版，免安装，启动先自解压）。
+- 同为 `~/Documents/图片试车台/release-win/` 两份副本。版本号仍为 1.0.0。
+
+### 14.3 发布
+
+- GitHub Release `v1.0.0` 追加资产（重命名为 ASCII）：
+  - `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`
+  - `jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe`
+  - tag `v1.0.0` 重新指向包含 Windows 版源码的提交。
+- 下载页 `index.html`：右栏 `#windows` 从「待开放」改为可用卡片（Windows 10/11 x64、Setup 主按钮 + Portable 次按钮、大小、Setup SHA-256 与便携版 SHA、首次打开四条说明）；hero 的 kicker / CTA / 平台说明、meta/OG/Twitter、下载区 meta、页脚均改为双平台。
+- WorkBuddy 托管镜像：`dl/` 增加 `jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe`；`index.html` 末尾脚本按 `data-dl` 映射重写按钮（`mac` → DMG、`win-setup` → Setup 均指向 `dl/` + 分享码），`win-portable` 无镜像保持 GitHub Release。
+
+### 14.4 变更简史
+
+| 2026-12-16 晚 | **上线 Windows 版**：新增 ONNX 视觉推理与 `models-win/`、Windows 打包；Release 加 Setup/Portable；下载页双平台；同步仓库源码与 NOTICE/README |

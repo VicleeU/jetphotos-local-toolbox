@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片试车台 — JetPhotos 本地审图工具 · macOS</title>
-<meta name="description" content="图片试车台，JetPhotos 本地审图工具。六个检查位，macOS 版（Apple Silicon）免费下载。">
+<title>图片试车台 — JetPhotos 本地审图工具 · macOS / Windows</title>
+<meta name="description" content="图片试车台，JetPhotos 本地审图工具。六个检查位，macOS 版（Apple Silicon）与 Windows 版（x64）免费下载。">
 <meta name="theme-color" content="#181b1f">
 <link rel="icon" type="image/png" href="assets/icon-64.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -13,14 +13,14 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="图片试车台">
 <meta property="og:title" content="图片试车台 · JetPhotos 本地审图工具">
-<meta property="og:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）免费下载。">
+<meta property="og:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）与 Windows 版（x64）免费下载。">
 <meta property="og:url" content="https://vicleeu.github.io/jetphotos-local-toolbox/">
 <meta property="og:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="图片试车台 · JetPhotos 本地审图工具">
-<meta name="twitter:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）免费下载。">
+<meta name="twitter:description" content="图片试车台 — JetPhotos 本地审图工具。macOS 版（Apple Silicon）与 Windows 版（x64）免费下载。">
 <meta name="twitter:image" content="https://vicleeu.github.io/jetphotos-local-toolbox/assets/og.jpg">
 <script>document.documentElement.classList.add('js');</script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -200,9 +200,31 @@ button{font:inherit;color:inherit}
 .card-win h3{font-size:clamp(32px,3.2vw,42px);line-height:1.1;font-weight:900;letter-spacing:-.022em;margin:38px 0 10px}
 .card-win .sub-en{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:rgba(255,255,255,.4);text-transform:uppercase}
 .card-win p{margin:26px 0 0;font-size:13.5px;line-height:1.85;color:rgba(255,255,255,.64);max-width:32em}
-.win-disabled{margin-top:auto;padding-top:30px}
-.win-disabled div{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border:1px dashed rgba(255,255,255,.28);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:rgba(255,255,255,.46);text-transform:uppercase;user-select:none}
-.win-pane{position:absolute;right:-26px;bottom:-34px;width:190px;height:190px;opacity:.09;pointer-events:none}
+.card-win .win-body{position:relative;z-index:1;padding-top:24px}
+.card-win .card-hd img{border:1px solid rgba(255,255,255,.18)}
+.card-win .card-hd h3{font-size:23px;line-height:1.25;letter-spacing:-.012em;margin:0;color:#fff}
+.card-win .card-hd .ver{color:#fff}
+.card-win .chip{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.78)}
+.card-win .chip.gold{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.card-win .chips{margin:20px 0 0}
+.win-btns{display:grid;gap:10px;margin-top:22px}
+.btn-dl.ghost{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.3);color:#fff}
+.btn-dl.ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.56);box-shadow:none;transform:none}
+.card-win .dl-sub{margin-top:14px}
+.card-win .textlink{color:rgba(255,255,255,.62);border-color:rgba(255,255,255,.24)}
+.card-win .textlink:hover{color:#fff;border-color:#fff}
+.card-win .sha{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+.card-win .sha span{color:rgba(255,255,255,.42)}
+.card-win .sha code{color:rgba(255,255,255,.74)}
+.card-win .sha .copy-btn{border-color:rgba(255,255,255,.24);color:rgba(255,255,255,.72)}
+.card-win .sha .copy-btn:hover,.card-win .sha .copy-btn.done{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.card-win .first-open{border-top-color:rgba(255,255,255,.12)}
+.card-win .first-open h4{color:rgba(255,255,255,.62)}
+.card-win .first-open li{color:rgba(255,255,255,.68);font-size:12.5px;line-height:1.75}
+.card-win .first-open b{color:#fff}
+.card-win .first-open li::before{color:var(--ink)}
+.card-win .win-foot-note{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:rgba(255,255,255,.4);margin:12px 0 0;line-height:1.7}
+.win-pane{position:absolute;right:-26px;bottom:-34px;width:190px;height:190px;opacity:.09;pointer-events:none;z-index:0}
 .win-pane i{position:absolute;width:76px;height:76px;border:1px solid #fff}
 .win-pane i:nth-child(1){left:0;top:0}.win-pane i:nth-child(2){right:0;top:0}.win-pane i:nth-child(3){left:0;bottom:0}.win-pane i:nth-child(4){right:0;bottom:0}
 
@@ -322,7 +344,7 @@ button{font:inherit;color:inherit}
       <a href="#local">本地审图</a>
       <a href="#download">下载</a>
       <a href="https://github.com/VicleeU/jetphotos-local-toolbox" target="_blank" rel="noopener">GitHub ↗</a>
-      <a class="nav-cta" href="#download">下载 macOS 版</a>
+      <a class="nav-cta" href="#download">下载客户端</a>
     </nav>
   </div>
 </header>
@@ -343,15 +365,15 @@ button{font:inherit;color:inherit}
       </svg>
     </div>
     <div class="wrap">
-      <div class="kicker">Swiss Avionics · macOS · V1.0.0 · Apple Silicon</div>
+      <div class="kicker">Swiss Avionics · macOS / Windows · V1.0.0</div>
       <h1>
         <span class="name">图片试车台<i aria-hidden="true"></i></span>
         <span class="desc">JetPhotos 本地审图工具</span>
       </h1>
       <div class="cta-row">
-        <a class="btn btn-gold" href="#download">下载 macOS 版 <span class="k">133 MB ↓</span></a>
+        <a class="btn btn-gold" href="#download">下载客户端 <span class="k">macOS · Windows ↓</span></a>
       </div>
-      <p class="hero-note"><span>仅支持 Apple Silicon（M 系列）</span><i>·</i><span>macOS 11 及以上</span><i class="d2">·</i><span>Windows 版待开放</span></p>
+      <p class="hero-note"><span>macOS 11+ · Apple Silicon</span><i>·</i><span>Windows 10 / 11 · x64</span><i class="d2">·</i><span>免费下载</span></p>
 
       <div class="stage-wrap reveal">
         <i class="crop tl" aria-hidden="true"></i><i class="crop tr" aria-hidden="true"></i>
@@ -429,7 +451,7 @@ button{font:inherit;color:inherit}
           <div class="eyebrow">Download</div>
           <h2>下载 <span class="ver-badge">V1.0.0</span></h2>
         </div>
-        <div class="sec-meta">macOS ARM64 · Apple Silicon<br>133 MB · DMG</div>
+        <div class="sec-meta">macOS ARM64 · Windows x64<br>DMG 133 MB · EXE 171 MB</div>
       </div>
 
       <div class="dl-grid">
@@ -450,7 +472,7 @@ button{font:inherit;color:inherit}
               <span class="chip no">Intel Mac 暂不支持</span>
             </div>
 
-            <a class="btn-dl" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
+            <a class="btn-dl" data-dl="mac" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg" rel="noopener">
               <span>下载 DMG</span>
               <span class="r">133 MB <span aria-hidden="true">↓</span></span>
             </a>
@@ -482,14 +504,54 @@ button{font:inherit;color:inherit}
         </article>
 
         <article class="card card-win reveal" id="windows">
-          <div class="win-top"><span>Windows Build</span><span class="win-status">待开放</span></div>
-          <div>
-            <h3>Windows 版</h3>
-            <div class="sub-en">Coming Later · Not Yet Available</div>
-            <p>首发仅提供 macOS 版，且仅支持 Apple Silicon。Windows 版暂未开放下载。</p>
-          </div>
-          <div class="win-disabled">
-            <div>Windows 版 · 待开放</div>
+          <div class="win-top"><span>Windows Build · V1.0.0</span><span class="win-status">x64 · Available</span></div>
+          <div class="win-body">
+            <div class="card-hd">
+              <img src="assets/icon-180.png" alt="" width="56" height="56">
+              <div>
+                <h3>图片试车台 for Windows</h3>
+                <div class="ver">V1.0.0 · EXE · 171 MB</div>
+              </div>
+            </div>
+
+            <div class="chips">
+              <span class="chip gold">Windows 10 / 11（x64）</span>
+              <span class="chip">Setup · Portable</span>
+              <span class="chip">ONNX 本地推理</span>
+            </div>
+
+            <div class="win-btns">
+              <a class="btn-dl" data-dl="win-setup" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe" rel="noopener">
+                <span>下载安装版 · Setup</span>
+                <span class="r">171 MB <span aria-hidden="true">↓</span></span>
+              </a>
+              <a class="btn-dl ghost" data-dl="win-portable" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.0.0/jetphotos-local-toolbox-1.0.0-Portable-win-x64.exe" rel="noopener">
+                <span>下载便携版 · Portable</span>
+                <span class="r">171 MB <span aria-hidden="true">↓</span></span>
+              </a>
+            </div>
+
+            <div class="dl-sub">
+              <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release ↗</a>
+              <a class="textlink" href="https://github.com/VicleeU/jetphotos-local-toolbox/issues" target="_blank" rel="noopener">问题反馈 ↗</a>
+            </div>
+
+            <div class="sha">
+              <span>SHA-256 · Setup</span>
+              <code>30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca</code>
+              <button class="copy-btn" type="button" data-copy="30c0150451c30c8211593805d426c558929d645cae75828de715faf90d42aaca" data-label="复制">复制</button>
+            </div>
+
+            <div class="first-open">
+              <h4>首次打开 · First Launch</h4>
+              <ol>
+                <li><b>安装版</b>：双击 Setup 按向导安装，可从桌面或开始菜单启动。</li>
+                <li><b>便携版</b>：免安装，双击 Portable 即可（每次启动会先自解压，稍慢）。</li>
+                <li>若弹出 Windows 安全提示（SmartScreen），点 <b>更多信息 → 仍要运行</b>。</li>
+                <li>AI 找主体与脏点识别在本地 ONNX Runtime 运行，首次识别稍慢属正常。</li>
+              </ol>
+              <p class="win-foot-note">便携版 SHA-256：c6e08fcf5531664209ae97c2827bc0cad6641d4a66422e069136c0e68df09811</p>
+            </div>
           </div>
           <div class="win-pane" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </article>
@@ -516,7 +578,7 @@ button{font:inherit;color:inherit}
     </div>
     <div class="foot-base">
       <span>© 2026 VicLee</span>
-      <span>macOS ARM64 · Local-first</span>
+      <span>macOS · Windows · Local-first</span>
     </div>
   </div>
 </footer>
@@ -563,10 +625,17 @@ button{font:inherit;color:inherit}
   // WorkBuddy 托管页：下载按钮改指随站点一起托管的安装包（自动续上当前分享码）；其余站点仍走 GitHub Release
   if(/(^|\.)workbuddy\.host$/i.test(location.hostname)){
     var sc = new URLSearchParams(location.search).get('sharecode');
-    var localDmg = 'dl/jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg' + (sc ? '?sharecode=' + encodeURIComponent(sc) : '');
-    document.querySelectorAll('a.btn-dl').forEach(function(a){
-      a.setAttribute('href', localDmg);
-      a.setAttribute('download', 'jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg');
+    var suffix = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
+    // 每个按钮对应的镜像文件；没有镜像的按钮（如便携版）保持 GitHub Release 直链
+    var mirrors = {
+      'mac': 'jetphotos-local-toolbox-1.0.0-macOS-arm64.dmg',
+      'win-setup': 'jetphotos-local-toolbox-1.0.0-Setup-win-x64.exe'
+    };
+    document.querySelectorAll('a.btn-dl[data-dl]').forEach(function(a){
+      var name = mirrors[a.getAttribute('data-dl')];
+      if(!name) return;
+      a.setAttribute('href', 'dl/' + name + suffix);
+      a.setAttribute('download', name);
     });
   }
 })();

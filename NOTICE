@@ -57,6 +57,42 @@ THIRD-PARTY COMPONENTS AND DATA
    NOT included in this repository. Screenshots in `assets/` show the author's
    own application and a photograph taken by the author.
 
+9. ONNX Runtime (MIT License)
+   https://github.com/microsoft/onnxruntime
+   The Windows build uses `onnxruntime-node` (MIT) to run local inference for
+   subject, dust and registration detection. Native runtime binaries are
+   bundled by the `onnxruntime-node` package at install time.
+
+10. sharp / libvips
+    sharp (Apache-2.0): https://github.com/lovell/sharp
+    libvips (LGPL-3.0): https://github.com/libvips/libvips
+    Used by the Windows ONNX vision pipeline for image decoding and resizing.
+
+11. ONNX models in `jp-desktop/models-win/`
+    a) `jp-pose.onnx` — ONNX export of the same YOLO11s-Pose model used for
+       macOS CoreML inference, trained with Ultralytics tooling via `jp-train/`
+       (AGPL-3.0; see item 4 above). Distributed under AGPL-3.0-only together
+       with the rest of this project.
+    b) `jp-dust.onnx`, `jp-dust-refiner.onnx`, `jp-dust-refiner-v14.onnx` —
+       dust-spot detection / refinement models trained by this project's own
+       scripts under `jp-train/` and exported to ONNX. Distributed under
+       AGPL-3.0-only.
+    c) `rmbg-1.4.onnx` — ONNX export of BRIA RMBG 1.4 (background removal),
+       developed by BRIA AI: https://huggingface.co/briaai/RMBG-1.4
+       License: bria-rmbg-1.4 (source-available, non-commercial use;
+       commercial use requires a separate commercial agreement with BRIA —
+       https://bria.ai/bria-huggingface-model-license-agreement/ ).
+       This model is NOT covered by this project's AGPL-3.0-only license and
+       remains under its own license. For commercial use, obtain a license
+       from BRIA or remove/replace `jp-desktop/models-win/rmbg-1.4.onnx`.
+    d) `ppocr_det.onnx`, `ppocr_rec_en.onnx`, `ppocr_dict_en.txt` — PP-OCR
+       detection/recognition models and English dictionary from PaddleOCR
+       (Apache-2.0): https://github.com/PaddlePaddle/PaddleOCR
+       Exported to ONNX and used for local aircraft registration recognition.
+
+   Third-party components, models and data listed above remain under their own
+   licenses; nothing in this project's AGPL-3.0-only license overrides them.
+
 --------------------------------------------------------------------------------
 WARRANTY DISCLAIMER
 --------------------------------------------------------------------------------

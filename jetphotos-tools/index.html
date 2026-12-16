@@ -1449,9 +1449,18 @@ html[data-theme="swiss-avionics"].is-mac-desktop .topbar{
   padding-left:86px;
   -webkit-app-region:drag;
 }
+html[data-theme="swiss-avionics"].is-win-desktop .topbar{
+  padding-right:148px;
+  -webkit-app-region:drag;
+}
 html[data-theme="swiss-avionics"].is-mac-desktop .topbar .brand,
-html[data-theme="swiss-avionics"].is-mac-desktop .topbar .btn{
+html[data-theme="swiss-avionics"].is-mac-desktop .topbar .btn,
+html[data-theme="swiss-avionics"].is-win-desktop .topbar .brand,
+html[data-theme="swiss-avionics"].is-win-desktop .topbar .btn{
   -webkit-app-region:no-drag;
+}
+html[data-theme="clear-daylight"].is-win-desktop .panel{
+  top:44px;
 }
 
 /* ── 主题缩略预览：晴空琉璃微缩界面（两套主题下均可见） ── */
@@ -3154,6 +3163,8 @@ if(window.__jpDesktop && window.__jpDesktop.isDesktop){
   document.documentElement.classList.add('is-desktop');
   if(window.__jpDesktop.platform === 'darwin' || /Mac/i.test(navigator.platform || '')){
     document.documentElement.classList.add('is-mac-desktop');
+  } else if(window.__jpDesktop.platform === 'win32' || /Win/i.test(navigator.platform || '')){
+    document.documentElement.classList.add('is-win-desktop');
   }
 }
 
@@ -7491,7 +7502,7 @@ function centerFeedbackInfo(){
   var hasPts = !!S.center.pts;
   var delta = (S.center.aiPts && hasPts) ? calcSubjectDeltaMax(S.center.pts, S.center.aiPts) : 0;
   var srcNames = {
-    vision: 'Apple Vision 自动识别',
+    vision: (window.__jpDesktop && window.__jpDesktop.platform === 'win32') ? 'AI 视觉自动识别' : 'Apple Vision 自动识别',
     local: '本地轮廓检测',
     fallback: '默认四点框',
     manual: '手动检查点',

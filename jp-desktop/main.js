@@ -67,6 +67,27 @@ function getVisionBinPath() {
   return path.resolve(__dirname, 'native', 'jp-vision');
 }
 
+let cachedOnnxVision = null;
+function useOnnxVision() {
+  if (process.env.JP_FORCE_ONNX === '1') return true;
+  if (process.platform !== 'darwin') return true;
+  return !fs.existsSync(getVisionBinPath());
+}
+
+function getOnnxVision() {
+  if (!cachedOnnxVision) {
+    cachedOnnxVision = require('./vision-onnx');
+  }
+  return cachedOnnxVision;
+}
+
+function getWinTitleBarOverlay(themeId) {
+  if (themeId === 'clear-daylight') {
+    return { color: '#e8eef6', symbolColor: '#0f172a', height: 38 };
+  }
+  return { color: '#1b1d20', symbolColor: '#e7eaed', height: 38 };
+}
+
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -154,11 +175,23 @@ function enqueueFiles(paths, fromExternal) {
 
 /* ---------- 菜单栏 ---------- */
 function showLrGuide() {
+  const isWin = process.platform === 'win32';
   dialog.showMessageBox(mainWindow, {
     type: 'info',
     title: 'LR / PS 导出联动使用说明',
     message: '在 Lightroom / Photoshop 修图后快捷放入本软件检查',
-    detail: [
+    detail: (isWin ? [
+      '【Lightroom Classic（推荐，一键联动）】',
+      '1. 完成「图片试车台」安装，记住安装目录中的「图片试车台.exe」。',
+      '2. 修图后按 Ctrl+Shift+E 导出：格式选 JPEG（sRGB），后期处理选「在其他应用程序中打开」→ 选择本软件，存为导出预设。',
+      '3. 以后按 Ctrl+Alt+Shift+E（使用上一次导出设置），导出原 JPEG 后会自动唤起本软件载入。',
+      '',
+      '【Photoshop / ACR】',
+      '1. 通过 Ctrl+Alt+Shift+W（导出为）或 Ctrl+Shift+S（存储副本）保存为 JPEG（sRGB）。',
+      '2. 将 JPG 直接拖入本软件窗口，或右键「打开方式 → 图片试车台」。',
+      '',
+      '快捷操作：1–7 切工具 · Ctrl+[ / Ctrl+] 切换批量导出图 · 居中模式可直接拖动 4 个极值点。'
+    ] : [
       '【Lightroom Classic（推荐，一键联动）】',
       '1. 将「图片试车台.app」放入 macOS「应用程序」文件夹。',
       '2. 修图后按 ⇧⌘E 导出：格式选 JPEG（sRGB），后期处理选「在其他应用程序中打开」→ 本软件，存为导出预设。',
@@ -169,7 +202,7 @@ function showLrGuide() {
       '2. 将 JPG 拖到本软件窗口或 Dock 图标，或右键「打开方式 → 图片试车台」。',
       '',
       '快捷操作：1–7 切工具 · ⌘[ / ⌘] 切换批量导出图 · 居中模式可直接拖动 4 个极值点。'
-    ].join('\n'),
+    ]).join('\n'),
     buttons: ['知道了']
   });
 }
@@ -231,7 +264,7 @@ function rebuildMenu() {
           click: () => sendFileAtIndex(currentIndex + 1, false)
         },
         {
-          label: '在访达中显示当前图片',
+          label: process.platform === 'darwin' ? '在访达中显示当前图片' : '在资源管理器中显示当前图片',
           accelerator: 'Shift+CmdOrCtrl+R',
           enabled: !!curPath,
           click: () => { if (curPath) shell.showItemInFolder(curPath); }
@@ -353,6 +386,9 @@ function applyAppTheme(themeId) {
     try {
       mainWindow.setBackgroundColor(valid === 'swiss-avionics' ? '#e7eaed' : '#e8eef6');
     } catch {}
+    if (process.platform === 'win32' && typeof mainWindow.setTitleBarOverlay === 'function') {
+      try { mainWindow.setTitleBarOverlay(getWinTitleBarOverlay(valid)); } catch {}
+    }
   }
   if (typeof jpStats.setAppTheme === 'function') jpStats.setAppTheme(valid);
   if (typeof jpUpload.setAppTheme === 'function') jpUpload.setAppTheme(valid);
@@ -363,6 +399,7 @@ function applyAppTheme(themeId) {
 function createWindow() {
   rendererReady = false;
   const isMac = process.platform === 'darwin';
+  const isWin = process.platform === 'win32';
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -375,6 +412,13 @@ function createWindow() {
       trafficLightPosition: { x: 20, y: 20 },
       vibrancy: 'under-window',
       visualEffectState: 'active'
+    } : isWin ? {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: getWinTitleBarOverlay(currentAppTheme),
+      autoHideMenuBar: true,
+      icon: app.isPackaged
+        ? path.join(process.resourcesPath, 'icon.ico')
+        : path.join(__dirname, 'build', 'icon.ico')
     } : {}),
     show: false,
     webPreferences: {
@@ -472,11 +516,14 @@ function getAppBundleBytes() {
   if (cachedAppBundleBytes >= 0) return cachedAppBundleBytes;
   try {
     if (app.isPackaged) {
-      // Contents/Resources -> AppName.app
-      const bundleDir = path.resolve(process.resourcesPath, '..', '..');
+      // macOS: Contents/Resources -> AppName.app; Windows: resources -> install root
+      const bundleDir = process.platform === 'darwin'
+        ? path.resolve(process.resourcesPath, '..', '..')
+        : path.resolve(process.resourcesPath, '..');
       cachedAppBundleBytes = calcDirBytesSync(bundleDir);
     } else {
       cachedAppBundleBytes = calcDirBytesSync(path.resolve(__dirname, 'native')) +
+        calcDirBytesSync(path.resolve(__dirname, 'models-win')) +
         calcDirBytesSync(path.resolve(__dirname, 'data'));
     }
   } catch {
@@ -486,8 +533,16 @@ function getAppBundleBytes() {
 }
 
 function extractPhotoExifMeta(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) {
+    return Promise.resolve({ ok: true, hasGps: false, lat: null, lon: null, shotDate: '', keywords: [] });
+  }
+  if (useOnnxVision()) {
+    return getOnnxVision().extractMeta(filePath).catch(() => ({
+      ok: true, hasGps: false, lat: null, lon: null, shotDate: '', keywords: []
+    }));
+  }
   const bin = getVisionBinPath();
-  if (!filePath || !fs.existsSync(filePath) || !fs.existsSync(bin)) {
+  if (!fs.existsSync(bin)) {
     return Promise.resolve({ ok: true, hasGps: false, lat: null, lon: null, shotDate: '', keywords: [] });
   }
   return new Promise((resolve) => {
@@ -543,6 +598,9 @@ ipcMain.handle('jp:storage-summary', async () => {
 });
 
 ipcMain.handle('jp:detect-fuselage', async (_event, dataUrl) => {
+  if (useOnnxVision()) {
+    return getOnnxVision().detectFuselage(dataUrl);
+  }
   const bin = getVisionBinPath();
   if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
   const m = typeof dataUrl === 'string' && /^data:image\/\w+;base64,(.+)$/.exec(dataUrl);
@@ -565,6 +623,10 @@ ipcMain.handle('jp:detect-fuselage', async (_event, dataUrl) => {
 });
 
 ipcMain.handle('jp:detect-dust', async (_event, origDataUrl, eqDataUrl, sens) => {
+  const sensArg = (sens === 'low' || sens === 'high') ? sens : 'std';
+  if (useOnnxVision()) {
+    return getOnnxVision().detectDust(origDataUrl, eqDataUrl, sensArg);
+  }
   const bin = getVisionBinPath();
   if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
   const m1 = typeof origDataUrl === 'string' && /^data:image\/\w+;base64,(.+)$/.exec(origDataUrl);
@@ -573,7 +635,6 @@ ipcMain.handle('jp:detect-dust', async (_event, origDataUrl, eqDataUrl, sens) =>
   const tok = crypto.randomBytes(6).toString('hex');
   const tmpOrig = path.join(os.tmpdir(), 'jp-dust-o-' + tok + '.png');
   const tmpEq   = path.join(os.tmpdir(), 'jp-dust-e-' + tok + '.png');
-  const sensArg = (sens === 'low' || sens === 'high') ? sens : 'std';
   try {
     await Promise.all([
       fs.promises.writeFile(tmpOrig, Buffer.from(m1[1], 'base64')),
@@ -595,6 +656,13 @@ ipcMain.handle('jp:detect-dust', async (_event, origDataUrl, eqDataUrl, sens) =>
 });
 
 ipcMain.handle('jp:detect-registration', async (_event, filePath, dataUrl) => {
+  if (useOnnxVision()) {
+    const src = (typeof filePath === 'string' && filePath && fs.existsSync(filePath)) ? filePath : dataUrl;
+    if (!src) return { ok: false, error: 'missing image source' };
+    const parsed = await getOnnxVision().detectRegistration(src);
+    if (parsed && parsed.ok) parsed.source = parsed.reg ? 'vision' : '';
+    return parsed || { ok: false, error: 'empty vision output' };
+  }
   const bin = getVisionBinPath();
   if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
   let targetPath = '';
