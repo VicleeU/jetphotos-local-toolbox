@@ -169,7 +169,7 @@ cp jetphotos-tools/index.html jetphotos-tools/图片试车台.html
 
 下载页（`index.html`）接入了应用「图片试车台下载页」的 WorkBuddy 云服务（数据库模块，前端经 CDN SDK 初始化，`publicConfig` 内联在页面脚本中）：
 
-- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。
+- **下载计数**：每次点击「下载 macOS 版 / 下载 Win 版 / 下载 Setup」记录一条 `download_events`（`platform` 为 `mac` / `win`），卡片下方显示累计次数。
 - **云端反馈**：页面底部反馈表单写入 `feedback` 表（`nickname` / `contact` 可选，`content` 必填 1–2000 字，`platform` 自动识别），仅作者在管理端可读，页面不公开展示。
 - **权限（RLS）**：`download_events` 允许 `anon / authenticated` 插入（仅 `mac`/`win`）并公开读取计数；`feedback` 仅允许这两个角色插入，不授予 SELECT/UPDATE/DELETE。
 - **降级**：SDK 未加载或接口失败时，计数保持隐藏、不显示假数据；反馈表单给出明确错误并引导到 GitHub Issues。
