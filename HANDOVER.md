@@ -531,3 +531,10 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - 首屏 CTA 由单个「下载客户端」拆成两个快捷下载按钮：金色「下载 macOS 版 · Apple Silicon ↓」直链 DMG、描边「下载 Win 版 · Windows x64 ↓」直链 Setup；移动端（≤680px）竖排满宽（`.btn-line` 新增描边样式）。
 - 首屏按钮带 `data-dl`；WorkBuddy 镜像脚本选择器由 `a.btn-dl[data-dl]` 扩为 `a[data-dl]`，Win 按钮在托管页自动改为 `dl/` 镜像 + 分享码，mac 按钮无镜像保持 GitHub 直链。
 - Windows 卡片主按钮文案「下载安装版 · Setup」→「下载 Win 版」（chips 仍为「安装版 Setup」）。
+
+---
+
+## 17. Win 快捷按钮改黄字黑底；清理本地便携版（2026-12-16 晚）
+
+- `.btn-line`（首屏 Win 快捷按钮）：原透明底白字 → 黑底 `#07090c` + 金色文字 `var(--gold)` + 金色细边 `rgba(245,197,24,.55)`；hover 反转为金底黑字。
+- 本地已构建的便携版 exe 移入废纸篓：`~/Documents/图片试车台/release-win/图片试车台-Portable-1.0.0-win-x64.exe`、`~/Documents/图片试车台/jp-desktop/dist/图片试车台-Portable-1.0.0-win-x64.exe`；Setup 安装版保留。
