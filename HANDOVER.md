@@ -683,3 +683,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
   - macOS DMG `jetphotos-local-toolbox-1.1.0-macOS-arm64.dmg`（164,563,566 bytes，约 157 MB）SHA-256 `b9d644b29d14e6ecb5f6c6c283b43a4129cb30a19f0434ebf007742dc1ff6dd2`
   - Windows Setup `jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe`（208,656,491 bytes，约 199 MB）SHA-256 `cd2940c51b0e3a7c5f42d04fa4663b330d7475261acd3b9246536db27487b2f3`
 - **仓库更新**：应用源码 1.1.0（jetphotos-tools 副本、jp-desktop 源码含 dust-engine / geo-mapper / lr-bridge / jp-lr-plugin、v2.9.16 统计台引擎）；下载页 `index.html` 版本 / 链接 / SHA 更新为 1.1.0；`update/release-notes-1.1.0.md` + `update/latest.json` 更新为 1.1.0；`README.md` 同步；GitHub Release `v1.1.0` 上传 mac DMG / win Setup 及各自 `.sha256` 四份资产并设为 Latest；`dl/` 替换为 1.1.0 Windows Setup（WorkBuddy 托管镜像同步重发）。
+
+- **托管页验证**：WorkBuddy 托管 `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` 已重发为 1.1.0（`index.html` V1.1.0 ×8、`update/latest.json` 1.1.0、`dl/jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe` 200 / 208,656,491 B）；GitHub Pages 同步生效（`vicleeu.github.io/jetphotos-local-toolbox/` V1.1.0 + latest.json 1.1.0）。同源旁支 `jetphotos-toolbox-12989...`（`wbapp_bCjyh…`）亦顺带更新为 1.1.0。
