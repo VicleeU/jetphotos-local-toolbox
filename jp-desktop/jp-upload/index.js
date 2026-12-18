@@ -17,6 +17,7 @@
 const { app, BrowserWindow, WebContentsView, Menu, safeStorage, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const jpAdBlock = require('../jp-adblock');
 
 const UPLOAD_PARTITION = 'persist:jp-upload';
 const TOOLBAR_H = 44;
@@ -1526,6 +1527,7 @@ async function openUploadWindow(siteId, filePath, options) {
   lastActiveSiteId = siteId;
   installUploadHeaderHook(ses);
   installSessionCookiePersistence(ses);
+  jpAdBlock.installAdBlock(ses);
 
   const existing = uploadWindows.get(siteId);
   if (existing && existing.win && !existing.win.isDestroyed()) {
@@ -1547,6 +1549,7 @@ async function openUploadWindow(siteId, filePath, options) {
     state.autofilledActive = false;
     state.pendingCred = null;
     state.clickedContinueUrl = '';
+    jpAdBlock.attachAdBlock(view.webContents);
     await applyEdgeProfile(view.webContents);
     if (win.isMinimized()) win.restore();
     win.show();
@@ -1582,6 +1585,7 @@ async function openUploadWindow(siteId, filePath, options) {
     }
   });
   win.contentView.addChildView(view);
+  jpAdBlock.attachAdBlock(view.webContents);
 
   const state = {
     siteId,

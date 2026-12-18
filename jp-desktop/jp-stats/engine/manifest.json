@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "engine": "jp-stats-engine",
-  "engineVersion": "2.9.9",
-  "sha256": "293e3314c02525c553c7935b6393aed0c2967021ab2d9dbc176574ffc580e335",
-  "size": 917737,
-  "builtAt": "2026-12-16T18:05:04.064Z",
+  "engineVersion": "2.9.16",
+  "sha256": "1b63cf34f6eb131c75d11fe74a94f8d68434773798c83c8c7e78feb06fbe42e1",
+  "size": 935097,
+  "builtAt": "2026-12-18T17:15:32.546Z",
   "upstream": {
     "repo": "VicleeU/jetphotos-stats",
     "branch": "main",
-    "commit": "e67d34d4e7b0c9bbf29913a267ca503db579e1d7",
-    "tag": "v2.9.9",
+    "commit": "7b7bcddf69d811950b33432ce460ab4ba221135d",
+    "tag": "",
     "dirty": false
   },
   "requiredMarkers": [

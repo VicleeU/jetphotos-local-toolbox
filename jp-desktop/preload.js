@@ -56,6 +56,41 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
   detectFuselage: (dataUrl) => ipcRenderer.invoke('jp:detect-fuselage', dataUrl),
   detectDust: (origDataUrl, eqDataUrl, sens) => ipcRenderer.invoke('jp:detect-dust', origDataUrl, eqDataUrl, sens),
   detectRegistration: (filePath, dataUrl) => ipcRenderer.invoke('jp:detect-registration', filePath, dataUrl),
+  lrDust: {
+    status: () => ipcRenderer.invoke('jp:lr-status'),
+    setSettings: (patch) => ipcRenderer.invoke('jp:lr-set-settings', patch),
+    pluginDetect: () => ipcRenderer.invoke('jp:lr-plugin-detect'),
+    pluginInstall: () => ipcRenderer.invoke('jp:lr-plugin-install'),
+    pluginReveal: () => ipcRenderer.invoke('jp:lr-plugin-reveal'),
+    testConnection: () => ipcRenderer.invoke('jp:lr-test-connection'),
+    openSession: (payload) => ipcRenderer.invoke('jp:lr-open-session', payload),
+    consumeSession: () => ipcRenderer.invoke('jp:lr-consume-session'),
+    closeSession: () => ipcRenderer.invoke('jp:lr-session-close'),
+    analyze: (payload) => ipcRenderer.invoke('jp:lr-analyze', payload),
+    apply: (payload) => ipcRenderer.invoke('jp:lr-apply', payload),
+    undo: (payload) => ipcRenderer.invoke('jp:lr-undo', payload),
+    applyOffline: (payload) => ipcRenderer.invoke('jp:lr-apply-offline', payload),
+    undoOffline: (payload) => ipcRenderer.invoke('jp:lr-undo-offline', payload),
+    reexportPreview: (payload) => ipcRenderer.invoke('jp:lr-reexport-preview', payload),
+    enhance: (payload) => ipcRenderer.invoke('jp:lr-enhance', payload),
+    findPhoto: (payload) => ipcRenderer.invoke('jp:lr-find-photo', payload),
+    launchLR: () => ipcRenderer.invoke('jp:lr-launch'),
+    onStatus: (cb) => {
+      if (typeof cb !== 'function') return;
+      ipcRenderer.removeAllListeners('jp:lr-status');
+      ipcRenderer.on('jp:lr-status', (_event, payload) => cb(payload));
+    },
+    onSession: (cb) => {
+      if (typeof cb !== 'function') return;
+      ipcRenderer.removeAllListeners('jp:lr-session');
+      ipcRenderer.on('jp:lr-session', (_event, payload) => cb(payload));
+    },
+    onEvent: (cb) => {
+      if (typeof cb !== 'function') return;
+      ipcRenderer.removeAllListeners('jp:lr-event');
+      ipcRenderer.on('jp:lr-event', (_event, payload) => cb(payload));
+    }
+  },
   onOpenFile: (cb) => {
     if (typeof cb !== 'function') return;
     ipcRenderer.removeAllListeners('jp:open-file');

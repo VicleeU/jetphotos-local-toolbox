@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -10,6 +10,9 @@ const jpStats = require('./jp-stats');
 const jpUpload = require('./jp-upload');
 const jpHistory = require('./jp-history');
 const jpUpdater = require('./updater');
+const lrBridge = require('./lr-bridge');
+const dustEngine = require('./dust-engine');
+const geoMapper = require('./geo-mapper');
 
 const APP_NAME = '图片试车台';
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jpe', '.png', '.webp', '.gif', '.bmp']);
@@ -29,6 +32,183 @@ let pendingOpenAbout = false;
 const pendingFiles = [];
 const recentFiles = [];
 let currentIndex = -1;
+
+/* ---------- Lightroom 自动除尘联动状态 ---------- */
+let lrService = null;
+let lrPendingSession = null;
+const lrSessionQueue = [];
+let lrLastAnalysis = null; // { sessionId, width, height, forbidden } for apply-time re-check
+const LR_DEFAULTS = {
+  channelPreference: 'auto',
+  safetyMarginPct: 2,
+  featherSky: 0.7,
+  featherEdge: 0.55,
+  coverMode: 'auto',
+  debounceSync: false,
+  debounceMs: 1500,
+  autoSwitchOnSession: true,
+  autoApplyBatch: true,
+  detectEdges: true,
+  dustSens: 'std',
+  rawDirs: [],
+  previewMaxEdge: 1600
+};
+
+function lrSettingsPath() {
+  return path.join(app.getPath('userData'), 'lr-integration.json');
+}
+
+function loadLrSettings() {
+  let data = {};
+  try { data = JSON.parse(fs.readFileSync(lrSettingsPath(), 'utf8')) || {}; } catch {}
+  const out = Object.assign({}, LR_DEFAULTS, data);
+  out.rawDirs = Array.isArray(out.rawDirs) ? out.rawDirs.filter((d) => typeof d === 'string' && d) : [];
+  if (['auto', 'catalog', 'xmp'].indexOf(out.channelPreference) < 0) out.channelPreference = 'auto';
+  if (['low', 'std', 'high'].indexOf(out.dustSens) < 0) out.dustSens = 'std';
+  if (['auto', 'fixed'].indexOf(out.coverMode) < 0) out.coverMode = 'auto';
+  /* UI 已删除的设置项固定默认：写回策略 / 自动化行为三项 */
+  out.channelPreference = 'auto';
+  out.autoSwitchOnSession = true;
+  out.autoApplyBatch = true;
+  out.debounceSync = false;
+  /* 机身安全边距：以检测预览缓冲区长边的千分比为准（与导入图片分辨率无关） */
+  const pctNum = Number(out.safetyMarginPct);
+  out.safetyMarginPct = (Number.isFinite(pctNum) && pctNum >= 0 && pctNum <= 50) ? pctNum : LR_DEFAULTS.safetyMarginPct;
+  return out;
+}
+
+function saveLrSettings(patch) {
+  const cur = loadLrSettings();
+  const next = Object.assign({}, cur, patch || {});
+  if (!Array.isArray(next.rawDirs)) next.rawDirs = cur.rawDirs;
+  next.rawDirs = next.rawDirs.filter((d) => typeof d === 'string' && d);
+  if (['auto', 'catalog', 'xmp'].indexOf(next.channelPreference) < 0) next.channelPreference = 'auto';
+  try { fs.mkdirSync(path.dirname(lrSettingsPath()), { recursive: true }); fs.writeFileSync(lrSettingsPath(), JSON.stringify(next, null, 2), 'utf8'); } catch {}
+  return next;
+}
+
+function sendLr(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed() && rendererReady) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+function waitForPlugin(timeoutMs) {
+  return new Promise((resolve) => {
+    if (!lrService) return resolve({ online: false, status: null });
+    if (lrService.getStatus().pluginOnline) return resolve({ online: true, status: lrService.getStatus() });
+    let done = false;
+    const timer = setTimeout(finish, timeoutMs || 3000);
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { lrService.off('status', onStatus); } catch {}
+      resolve({ online: !!(lrService && lrService.getStatus().pluginOnline), status: lrService ? lrService.getStatus() : null });
+    }
+    function onStatus(st) { if (st && st.pluginOnline) finish(); }
+    lrService.on('status', onStatus);
+  });
+}
+
+function decodeImageToRgba(filePath, maxEdge) {
+  let img = nativeImage.createFromPath(filePath);
+  if (!img || img.isEmpty()) throw new Error('image_decode_failed');
+  const sz = img.getSize();
+  const limit = Math.max(256, Number(maxEdge) || 1600);
+  if (Math.max(sz.width, sz.height) > limit) {
+    const scale = limit / Math.max(sz.width, sz.height);
+    img = img.resize({ width: Math.max(1, Math.round(sz.width * scale)), height: Math.max(1, Math.round(sz.height * scale)), quality: 'best' });
+  }
+  const s = img.getSize();
+  const bmp = img.toBitmap(); // BGRA
+  const n = s.width * s.height;
+  const data = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    data[o] = bmp[o + 2];
+    data[o + 1] = bmp[o + 1];
+    data[o + 2] = bmp[o];
+    data[o + 3] = 255;
+  }
+  return { width: s.width, height: s.height, data: data };
+}
+
+async function fileToJpegDataUrl(filePath) {
+  const buf = await fs.promises.readFile(filePath);
+  return 'data:image/jpeg;base64,' + buf.toString('base64');
+}
+
+/* ---------- Lightroom geometry / lens-calibration helpers ---------- */
+
+/** Options bundle for geoMapper: raw pixel dims (pixel-space crop straightening) + optional lens warp. */
+function lrGeoOpts(session, lensModel) {
+  const o = {};
+  if (session && Number(session.rawWidth) > 0 && Number(session.rawHeight) > 0) {
+    o.rawWidth = Number(session.rawWidth);
+    o.rawHeight = Number(session.rawHeight);
+  }
+  if (lensModel && lensModel.a) o.lensModel = lensModel;
+  return o;
+}
+
+function isLensCorrectionActive(ds) {
+  if (!ds || typeof ds !== 'object') return false;
+  const truthy = function (v) { return v === true || v === 1 || v === 'true'; };
+  if (truthy(ds.EnableLensCorrections)) return true;
+  if (Number(ds.LensProfileEnable) > 0) return true;
+  if (Math.abs(Number(ds.LensManualDistortionAmount) || 0) > 0.0001) return true;
+  return false;
+}
+
+const lrLensCache = new Map();
+
+function lensCacheKey(session) {
+  const s = session || {};
+  const ds = s.developSettings || {};
+  return [String(s.photoId || ''), String(s.rawPath || ''), String(ds.LensProfileDigest || ds.LensProfileName || ''),
+    String(ds.EnableLensCorrections), String(ds.LensProfileEnable), String(ds.LensManualDistortionAmount),
+    String(ds.CropLeft), String(ds.CropRight), String(ds.CropTop), String(ds.CropBottom), String(ds.CropAngle)].join('|');
+}
+
+/**
+ * Fit the per-photo lens-correction warp: ask the plug-in for a preview with
+ * lens corrections temporarily disabled (U), register the normal preview (C)
+ * against U. Falls back to null (pure analytical geometry) on any failure.
+ */
+async function calibrateSessionLens(session, corrected, maxEdge) {
+  const ds = (session && session.developSettings) || {};
+  if (!isLensCorrectionActive(ds) || !lrService) return { ok: false, error: 'inactive' };
+  const key = lensCacheKey(session);
+  if (lrLensCache.has(key)) return lrLensCache.get(key);
+  const t0 = Date.now();
+  let result = { ok: false, error: 'no_reference' };
+  try {
+    const ref = await lrService.exportLensReference({ rawPath: session.rawPath || '', photoId: session.photoId || '', maxEdge: maxEdge, timeout: 90000 });
+    if (!ref || !ref.ok) result = { ok: false, error: (ref && ref.error) || 'reference_failed' };
+    else if (!ref.active || !ref.path || !fs.existsSync(ref.path)) result = { ok: false, error: 'inactive' };
+    else {
+      const und = decodeImageToRgba(ref.path, maxEdge);
+      if (und.width !== corrected.width || und.height !== corrected.height) {
+        result = { ok: false, error: 'size_mismatch' };
+      } else {
+        const geo = lrGeoOpts(session, null);
+        const rawCenter = geoMapper.rawToViewNorm({ x: 0.5, y: 0.5 }, ds, null, geo);
+        const fit = geoMapper.lensCalib.fitLensWarp(corrected, und, { cx: rawCenter.x, cy: rawCenter.y });
+        if (fit && fit.ok && fit.model) {
+          result = { ok: true, model: fit.model, ncc: fit.model.ncc, maxDispPx: fit.model.maxDispPx, rmsPx: fit.model.rmsPx, matches: fit.model.matches, inliers: fit.model.inliers, ms: Date.now() - t0 };
+        } else {
+          result = { ok: false, error: (fit && fit.error) || 'fit_failed', ncc: fit && fit.model ? fit.model.ncc : null, maxDispPx: fit && fit.model ? fit.model.maxDispPx : null, ms: Date.now() - t0 };
+        }
+      }
+    }
+  } catch (err) {
+    result = { ok: false, error: err && err.message ? err.message : String(err), ms: Date.now() - t0 };
+  }
+  lrLensCache.set(key, result);
+  if (lrLensCache.size > 24) { const first = lrLensCache.keys().next().value; lrLensCache.delete(first); }
+  return result;
+}
 
 /* ---------- 工具函数 ---------- */
 function isSupportedImage(filePath) {
@@ -417,7 +597,8 @@ function applyAppTheme(themeId) {
 }
 
 /* ---------- 窗口创建 ---------- */
-function createWindow() {
+function createWindow(opts) {
+  const background = !!(opts && opts.background);
   rendererReady = false;
   const isMac = process.platform === 'darwin';
   const isWin = process.platform === 'win32';
@@ -451,7 +632,7 @@ function createWindow() {
   });
 
   mainWindow.once('ready-to-show', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow && !mainWindow.isDestroyed() && !background) {
       mainWindow.show();
     }
   });
@@ -648,6 +829,46 @@ ipcMain.handle('jp:detect-fuselage', async (_event, dataUrl) => {
   }
 });
 
+/* ---------- 脏点识别模型（与试车台「检查灰尘」同源：jp-dust CoreML / ONNX） ---------- */
+
+/**
+ * Build the two inputs the dust model expects from the decoded preview:
+ * a 1024-wide un-equalised render and its per-channel equalised twin — the
+ * same preprocessing the workbench uses for the "check for dust" scan.
+ * Pure JS (Lanczos3 + PNG via zlib): macOS packages strip sharp/@img, so the
+ * preprocessing must not depend on native image libraries.
+ */
+function buildDustModelInputs(orig, targetW) {
+  return dustEngine.modelInput.buildModelInputs(orig, targetW || 1024);
+}
+
+async function runDustModelPng(origPng, eqPng, sensArg) {
+  if (useOnnxVision()) return getOnnxVision().detectDust(origPng, eqPng, sensArg);
+  const bin = getVisionBinPath();
+  if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
+  const tok = crypto.randomBytes(6).toString('hex');
+  const tmpOrig = path.join(os.tmpdir(), 'jp-dust-o-' + tok + '.png');
+  const tmpEq = path.join(os.tmpdir(), 'jp-dust-e-' + tok + '.png');
+  try {
+    await Promise.all([
+      fs.promises.writeFile(tmpOrig, origPng),
+      fs.promises.writeFile(tmpEq, eqPng)
+    ]);
+    const stdout = await new Promise((resolve, reject) => {
+      execFile(bin, ['--dust', tmpOrig, tmpEq, sensArg], { timeout: 20000, maxBuffer: 16 * 1024 * 1024 }, (err, out) => {
+        if (err) reject(err);
+        else resolve(String(out || '').trim());
+      });
+    });
+    return JSON.parse(stdout);
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    fs.promises.unlink(tmpOrig).catch(() => {});
+    fs.promises.unlink(tmpEq).catch(() => {});
+  }
+}
+
 ipcMain.handle('jp:detect-dust', async (_event, origDataUrl, eqDataUrl, sens) => {
   const sensArg = (sens === 'low' || sens === 'high') ? sens : 'std';
   if (useOnnxVision()) {
@@ -724,6 +945,528 @@ ipcMain.handle('jp:detect-registration', async (_event, filePath, dataUrl) => {
   }
 });
 
+/* ---------- Lightroom 自动除尘联动 IPC ---------- */
+/** Bit-pack the forbidden mask at <= maxW cells for the renderer's brush guard. */
+function packForbiddenGrid(forbidden, w, h, maxW) {
+  const gw = Math.max(1, Math.min(maxW || 256, w));
+  const gh = Math.max(1, Math.round(gw * h / w));
+  const bytes = new Uint8Array(Math.ceil(gw * gh / 8));
+  let count = 0;
+  for (let gy = 0; gy < gh; gy++) {
+    const y0 = Math.floor(gy * h / gh), y1 = Math.max(y0 + 1, Math.floor((gy + 1) * h / gh));
+    for (let gx = 0; gx < gw; gx++) {
+      const x0 = Math.floor(gx * w / gw), x1 = Math.max(x0 + 1, Math.floor((gx + 1) * w / gw));
+      let hit = false;
+      for (let y = y0; y < y1 && !hit; y++) {
+        for (let x = x0; x < x1; x++) {
+          if (forbidden[y * w + x]) { hit = true; break; }
+        }
+      }
+      if (hit) {
+        const idx = gy * gw + gx;
+        bytes[idx >> 3] |= (1 << (idx & 7));
+        count++;
+      }
+    }
+  }
+  return { w: gw, h: gh, bits: Buffer.from(bytes).toString('base64'), ratio: count / (gw * gh) };
+}
+
+function diskHitsForbidden(forbidden, w, h, cx, cy, rad) {
+  const r = Math.max(0.5, rad);
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(w - 1, Math.ceil(cx + r));
+  const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(h - 1, Math.ceil(cy + r));
+  const r2 = r * r;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy <= r2 && forbidden[y * w + x]) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Second-line safety gate: re-check every requested spot in view coordinates
+ * against the analysis forbidden mask (aircraft + structures + non-sky) before
+ * it is mapped to LR develop space. Returns '' or a reason code.
+ */
+function checkSpotIntrusion(sp, analysis) {
+  if (!analysis || !analysis.forbidden) return '';
+  const { forbidden, width: w, height: h } = analysis;
+  const t = (sp && sp.target) || {};
+  const feather = Number(t.feather);
+  const grow = 1 + 0.35 * (Number.isFinite(feather) ? feather : 0.6);
+  const at = (nx, ny) => {
+    const x = Math.round(nx * w), y = Math.round(ny * h);
+    return x >= 0 && y >= 0 && x < w && y < h && forbidden[y * w + x] === 1;
+  };
+  if (t.shape === 'paint') {
+    const dabs = Array.isArray(t.dabs) ? t.dabs : [];
+    for (const d of dabs) {
+      if (diskHitsForbidden(forbidden, w, h, d.x * w, d.y * h, Math.max(1, d.r * w) * grow)) return 'target_intrudes_subject';
+    }
+  } else {
+    const rad = Math.max(1, (Number(t.radius) || 0) * w) * grow;
+    if (diskHitsForbidden(forbidden, w, h, (Number(t.cx) || 0) * w, (Number(t.cy) || 0) * h, rad)) return 'target_intrudes_subject';
+  }
+  if (sp && sp.source && at(Number(sp.source.cx) || 0, Number(sp.source.cy) || 0)) return 'source_forbidden';
+  return '';
+}
+
+ipcMain.handle('jp:lr-status', async () => {
+  const detect = lrBridge.installer.detectPlugin();
+  return {
+    ok: true,
+    status: lrService ? lrService.getStatus() : null,
+    settings: loadLrSettings(),
+    plugin: detect,
+    platform: process.platform,
+    statePath: lrBridge.defaultStatePath()
+  };
+});
+
+ipcMain.handle('jp:lr-set-settings', async (_event, patch) => {
+  return { ok: true, settings: saveLrSettings(patch || {}) };
+});
+
+ipcMain.handle('jp:lr-plugin-detect', async () => lrBridge.installer.detectPlugin());
+
+ipcMain.handle('jp:lr-plugin-install', async () => {
+  const res = lrBridge.installer.installPlugin({ force: true });
+  return Object.assign({}, res, { detect: lrBridge.installer.detectPlugin() });
+});
+
+ipcMain.handle('jp:lr-plugin-reveal', async () => {
+  const det = lrBridge.installer.detectPlugin();
+  try {
+    if (det.installed && fs.existsSync(det.pluginDir)) {
+      shell.showItemInFolder(path.join(det.pluginDir, 'Info.lua'));
+      return { ok: true, path: det.pluginDir };
+    }
+    if (fs.existsSync(det.modulesRoot)) {
+      shell.openPath(det.modulesRoot);
+      return { ok: true, path: det.modulesRoot };
+    }
+  } catch {}
+  return { ok: false, error: 'not_found', path: det.modulesRoot };
+});
+
+ipcMain.handle('jp:lr-test-connection', async () => {
+  const r = await waitForPlugin(3000);
+  return { ok: !!r.online, online: !!r.online, status: r.status };
+});
+
+ipcMain.handle('jp:lr-consume-session', async () => {
+  const session = lrSessionQueue.length ? lrSessionQueue.shift() : lrPendingSession;
+  if (!lrSessionQueue.length) lrPendingSession = null;
+  return { ok: true, session: session || null };
+});
+
+ipcMain.handle('jp:lr-session-close', async () => {
+  lrPendingSession = null;
+  lrSessionQueue.length = 0;
+  return { ok: true };
+});
+
+ipcMain.handle('jp:lr-apply-offline', async (_event, payload) => {
+  const p = payload || {};
+  if (!p.plan || !p.rawPath) return { ok: false, error: 'missing_params' };
+  try {
+    const built = lrService ? lrService.buildRetouchPayload(p.plan, { spotIds: p.spotIds }) : null;
+    if (!built || !built.addedCount) return { ok: false, error: 'no_spots_to_apply' };
+    const xmpPath = lrBridge.matcher.sidecarPathFor(p.rawPath);
+    if (!xmpPath) return { ok: false, error: 'dng_requires_channel1' };
+    if (!fs.existsSync(xmpPath)) return { ok: false, error: 'xmp_missing' };
+    const out = lrBridge.xmp.patchXmpFile(xmpPath, built.nodesXml, { allowDngEmbedded: false });
+    if (!out.ok) return { ok: false, error: out.reason || 'xmp_patch_failed' };
+    return {
+      ok: true,
+      info: {
+        channel: 'xmp', from: 'xmp-offline', xmpPath: xmpPath, backupPath: out.backupPath,
+        addedCount: out.added, historyTitle: built.historyTitle, canUndo: true
+      }
+    };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-undo-offline', async (_event, payload) => {
+  const p = payload || {};
+  const xmpPath = p.xmpPath || '';
+  if (!xmpPath) return { ok: false, error: 'missing_xmp_path' };
+  try {
+    const res = lrBridge.xmp.restoreXmpBackup(xmpPath);
+    return res && res.ok ? { ok: true, restoredFrom: res.restoredFrom } : { ok: false, error: (res && res.reason) || 'restore_failed' };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-open-session', async (_event, payload) => {
+  if (!lrService) return { ok: false, error: 'lr_service_unavailable' };
+  const p = payload || {};
+  if (!lrService.getStatus().pluginOnline) return { ok: false, error: 'plugin_offline' };
+  try {
+    const res = await lrService.prepareSessionFromPath(p.rawPath || '', p.photoId || '', { mode: p.mode });
+    return { ok: true, result: res };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-analyze', async (_event, payload) => {
+  const p = payload || {};
+  const session = p.session || lrPendingSession || (lrService && lrService.getStatus().session) || null;
+  const rawPath = p.rawPath || (session && session.rawPath) || '';
+  const tempJpg = p.tempExportJpgPath || (session && session.tempExportJpgPath) || '';
+  const dataUrl = typeof p.dataUrl === 'string' ? p.dataUrl : '';
+  if ((!tempJpg || !fs.existsSync(tempJpg)) && !dataUrl) return { ok: false, error: 'preview_missing' };
+  try {
+    const settings = Object.assign({}, loadLrSettings(), p.options || {});
+    const maxEdge = Math.max(600, Math.min(2400, Number(settings.previewMaxEdge) || 1600));
+    let orig;
+    if (tempJpg && fs.existsSync(tempJpg)) {
+      orig = decodeImageToRgba(tempJpg, maxEdge);
+    } else {
+      const m = /^data:image\/\w+;base64,(.+)$/.exec(dataUrl);
+      if (!m) return { ok: false, error: 'invalid_image_data' };
+      const buf = Buffer.from(m[1], 'base64');
+      let img = nativeImage.createFromBuffer(buf);
+      if (!img || img.isEmpty()) return { ok: false, error: 'image_decode_failed' };
+      const sz = img.getSize();
+      if (Math.max(sz.width, sz.height) > maxEdge) {
+        const scale = maxEdge / Math.max(sz.width, sz.height);
+        img = img.resize({ width: Math.max(1, Math.round(sz.width * scale)), height: Math.max(1, Math.round(sz.height * scale)), quality: 'best' });
+      }
+      const ss = img.getSize();
+      const bmp = img.toBitmap();
+      const n = ss.width * ss.height;
+      const d = new Uint8ClampedArray(n * 4);
+      for (let i = 0; i < n; i++) {
+        const o = i * 4;
+        d[o] = bmp[o + 2]; d[o + 1] = bmp[o + 1]; d[o + 2] = bmp[o]; d[o + 3] = 255;
+      }
+      orig = { width: ss.width, height: ss.height, data: d };
+    }
+    let viewToRaw = null;
+    let lensModel = null;
+    let lensCalibInfo = { ok: false, applied: false, error: '' };
+    try {
+      const ds = session && session.developSettings;
+      if (ds && typeof ds === 'object' && Object.keys(ds).length) {
+        const geoBase = lrGeoOpts(session, null);
+        if (rawPath && !session.offline && isLensCorrectionActive(ds)) {
+          try {
+            const cal = await calibrateSessionLens(session, orig, maxEdge);
+            lensCalibInfo = {
+              ok: !!cal.ok, applied: !!(cal.ok && cal.model), error: cal.error || '',
+              ncc: cal.ncc == null ? null : cal.ncc, maxDispPx: cal.maxDispPx == null ? null : cal.maxDispPx,
+              rmsPx: cal.rmsPx == null ? null : cal.rmsPx, matches: cal.matches == null ? null : cal.matches, inliers: cal.inliers == null ? null : cal.inliers,
+              ms: cal.ms || 0
+            };
+            if (cal.ok && cal.model) lensModel = cal.model;
+          } catch (e) { lensCalibInfo.error = String((e && e.message) || e); }
+        } else {
+          lensCalibInfo.error = 'inactive';
+        }
+        viewToRaw = geoMapper.composeMapping(Object.assign({ develop: ds, viewWidth: orig.width, viewHeight: orig.height }, geoBase));
+      }
+    } catch { viewToRaw = null; }
+    /* 机身安全边距：百分比基准 = 检测预览缓冲区长边（与原图分辨率无关），
+       换算成 px 传给引擎（segment/analyze 的 API 仍接收像素值） */
+    const safetyMarginPct = Number(settings.safetyMarginPct);
+    const safetyMarginPx = Math.max(0, Math.round(
+      Math.max(orig.width, orig.height) * (Number.isFinite(safetyMarginPct) && safetyMarginPct >= 0 ? safetyMarginPct : 2) / 1000
+    ));
+    const allowBoundary = settings.detectEdges !== false;
+    const seg = dustEngine.segmenter.segment({ image: orig, safetyMarginPx: safetyMarginPx });
+
+    // 主路径：直接复用试车台「检查灰尘」的脏点识别模型（jp-dust，CoreML/ONNX）。
+    // 模型把坐标归一化输出，映射回预览图空间并套用禁区掩码；仅当模型不可用或
+    // 执行失败时才回退到内置启发式检测器（dust-v15-sky）。
+    let modelDetections = null;
+    let detectorEngine = '';
+    let modelError = '';
+    /* P3：渲染端已用同一套检测（官方同款除尘图 + jp-dust 模型）跑出脏点结果时，
+       联动直接复用这些检出生成修复方案，不再重复跑检测模型 */
+    const pre = (Array.isArray(p.precomputed) && p.precomputed.length)
+      ? p.precomputed.filter((sp) => sp && Number.isFinite(Number(sp.nx)) && Number.isFinite(Number(sp.ny)))
+      : null;
+    try {
+      if (pre && pre.length) {
+        const normed = pre.map((sp) => ({
+          nx: Number(sp.nx),
+          ny: Number(sp.ny),
+          nr: Number(sp.nr) > 0 ? Number(sp.nr) : 0.005,
+          score: Number.isFinite(Number(sp.score)) ? Number(sp.score) : 0.9,
+          zone: sp.zone === 'cloud' ? 'cloud' : 'clear'
+        }));
+        modelDetections = dustEngine.fromModelSpots(normed, orig.width, orig.height, {
+          forbidden: seg.forbidden,
+          allowBoundary: allowBoundary
+        });
+        detectorEngine = 'dust-model-reused';
+      } else {
+        const inputs = await buildDustModelInputs(orig, 1024);
+        const sensArg = (settings.dustSens === 'low' || settings.dustSens === 'high') ? settings.dustSens : 'std';
+        const mres = await runDustModelPng(inputs.origPng, inputs.eqPng, sensArg);
+        if (mres && mres.ok && Array.isArray(mres.spots)) {
+          modelDetections = dustEngine.fromModelSpots(mres.spots, orig.width, orig.height, {
+            forbidden: seg.forbidden,
+            allowBoundary: allowBoundary
+          });
+          detectorEngine = 'dust-model-' + (mres.engine || 'v14');
+        } else {
+          modelError = (mres && mres.error) || 'model_failed';
+        }
+      }
+    } catch (err) {
+      modelError = err && err.message ? err.message : String(err);
+    }
+
+    const result = dustEngine.analyze({
+      orig: orig,
+      segmentation: seg,
+      detections: modelDetections || undefined,
+      viewToRaw: viewToRaw,
+      safetyMarginPx: safetyMarginPx,
+      engine: modelDetections ? { detector: detectorEngine } : undefined,
+      detectorOptions: {
+        allowBoundary: allowBoundary,
+        threshold: Number(settings.detectThreshold) > 0 ? Number(settings.detectThreshold) : undefined
+      },
+      options: {
+        /* Auto-cover: let spot-fit measure each blob and solve radius + feather
+           so the opaque core covers the dust (see dust-engine/spot-fit.js). */
+        coverMode: settings.coverMode === 'fixed' ? 'fixed' : 'auto',
+        radiusGrow: Number(settings.radiusGrow) > 1.05 ? Number(settings.radiusGrow) : undefined,
+        featherSky: Number.isFinite(Number(settings.featherSky)) ? Number(settings.featherSky) : 0.7,
+        featherEdge: Number.isFinite(Number(settings.featherEdge)) ? Number(settings.featherEdge) : 0.55
+      },
+      exif: session ? { cameraModel: session.cameraModel || '', rawPath: rawPath } : null
+    });
+    const plan = result.plan;
+    let sky = 0;
+    let subj = 0;
+    const skyMask = seg.skyMask;
+    const subjectMask = seg.subjectMask;
+    if (skyMask) { for (let i = 0; i < skyMask.length; i++) if (skyMask[i]) sky++; }
+    if (subjectMask) { for (let i = 0; i < subjectMask.length; i++) if (subjectMask[i]) subj++; }
+    const total = orig.width * orig.height;
+    let previewDataUrl = '';
+    if (tempJpg && fs.existsSync(tempJpg)) {
+      try { previewDataUrl = await fileToJpegDataUrl(tempJpg); } catch {}
+    } else if (dataUrl) {
+      previewDataUrl = dataUrl;
+    }
+    lrLastAnalysis = {
+      sessionId: (session && session.id) || p.sessionId || '',
+      rawPath: rawPath || '',
+      width: orig.width,
+      height: orig.height,
+      rawWidth: session && Number(session.rawWidth) > 0 ? Number(session.rawWidth) : 0,
+      rawHeight: session && Number(session.rawHeight) > 0 ? Number(session.rawHeight) : 0,
+      lensModel: lensModel || null,
+      forbidden: seg.forbidden || null
+    };
+    return {
+      ok: true,
+      plan: plan,
+      previewDataUrl: previewDataUrl,
+      forbiddenGrid: seg.forbidden ? packForbiddenGrid(seg.forbidden, orig.width, orig.height, 256) : null,
+      stats: {
+        width: orig.width,
+        height: orig.height,
+        spots: plan.spots.length,
+        detector: detectorEngine || plan.engine.detector,
+        modelError: modelError || '',
+        skyRatio: total ? sky / total : 0,
+        subjectRatio: total ? subj / total : 0,
+        rawSize: (session && Number(session.rawWidth) > 0) ? { width: Number(session.rawWidth), height: Number(session.rawHeight) } : null,
+        lensCalib: lensCalibInfo
+      }
+    };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-apply', async (_event, payload) => {
+  const p = payload || {};
+  if (!lrService) return { ok: false, error: 'lr_service_unavailable' };
+  const session = p.session || lrService.getStatus().session || null;
+  if (!session) return { ok: false, error: 'no_session' };
+  if (!p.plan) return { ok: false, error: 'missing_plan' };
+  const settings = loadLrSettings();
+  const rawPath = session.rawPath || '';
+  const xmpPath = lrBridge.matcher.sidecarPathFor(rawPath);
+  try {
+    // Second-line safety gate: reject any requested spot whose target disk
+    // (or source point) lands on the forbidden mask (aircraft / structures /
+    // non-sky), using the full-resolution mask kept from the last analysis.
+    // The renderer passes skipForbidden=true when the user turned off body
+    // protection (机身保护) — then spots inside the forbidden mask are allowed.
+    let basePlan = p.plan;
+    const skippedSpots = [];
+    if (lrLastAnalysis && lrLastAnalysis.forbidden && p.skipForbidden !== true) {
+      const wanted = Array.isArray(p.spotIds) && p.spotIds.length ? new Set(p.spotIds.map(String)) : null;
+      const kept = [];
+      for (const sp of (p.plan.spots || [])) {
+        if (!sp || sp.enabled === false) continue;
+        if (wanted && !wanted.has(String(sp.id))) continue;
+        const reason = checkSpotIntrusion(sp, lrLastAnalysis);
+        if (reason) skippedSpots.push({ id: sp.id, reason });
+        else kept.push(sp);
+      }
+      const requested = wanted ? (p.plan.spots || []).filter((x) => wanted.has(String(x.id))) : (p.plan.spots || []).filter((x) => x.enabled !== false);
+      if (!kept.length && requested.length) {
+        return { ok: false, error: 'spots_intrude_subject', skippedSpots, status: lrService.getStatus() };
+      }
+      basePlan = Object.assign({}, p.plan, { spots: kept });
+    }
+    // View coordinates (cropped / rotated preview) -> LrC develop-space coordinates
+    // (full uncropped oriented frame) before handing spots to the plugin/bridge.
+    let lrPlan = basePlan;
+    try {
+      if (session.developSettings) {
+        const la = lrLastAnalysis;
+        const samePhoto = !!(la && (la.rawPath === rawPath || (la.sessionId && session.id && la.sessionId === session.id)));
+        const lensModel = samePhoto && la.lensModel ? la.lensModel : null;
+        const geo = lrGeoOpts(session, lensModel);
+        lrPlan = geoMapper.mapPlanToLr(basePlan, session.developSettings, geo);
+      }
+    } catch (e) { lrPlan = basePlan; }
+    const info = await lrService.applyRetouch(lrPlan, {
+      sessionId: session.id,
+      rawPath: rawPath,
+      photoId: session.photoId,
+      xmpPath: xmpPath,
+      channelPreference: p.channelPreference || settings.channelPreference || 'auto',
+      spotIds: p.spotIds,
+      historyTitle: p.historyTitle,
+      replaceExisting: p.replaceExisting === true
+    });
+    if (skippedSpots.length) info.skippedSpots = skippedSpots;
+    let previewDataUrl = '';
+    if (p.reexportPreview !== false) {
+      try {
+        const exported = await lrService.reexportPreview({ rawPath: rawPath, photoId: session.photoId, maxEdge: 1600 });
+        if (exported && exported.path && fs.existsSync(exported.path)) {
+          previewDataUrl = await fileToJpegDataUrl(exported.path);
+        }
+      } catch {}
+    }
+    return { ok: true, info: info, previewDataUrl: previewDataUrl, status: lrService.getStatus() };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err), status: lrService.getStatus() };
+  }
+});
+
+ipcMain.handle('jp:lr-undo', async (_event, payload) => {
+  if (!lrService) return { ok: false, error: 'lr_service_unavailable' };
+  const p = payload || {};
+  try {
+    const res = await lrService.undoLast({ applied: p.applied, photoId: p.photoId });
+    return Object.assign({ status: lrService.getStatus() }, res);
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-reexport-preview', async (_event, payload) => {
+  if (!lrService) return { ok: false, error: 'lr_service_unavailable' };
+  const p = payload || {};
+  try {
+    const res = await lrService.reexportPreview({ rawPath: p.rawPath, photoId: p.photoId, maxEdge: p.maxEdge || 1600 });
+    if (res && res.path && fs.existsSync(res.path)) {
+      return { ok: true, path: res.path, dataUrl: await fileToJpegDataUrl(res.path) };
+    }
+    return { ok: false, error: 'export_failed' };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-enhance', async (_event, payload) => {
+  if (!lrService) return { ok: false, error: 'lr_service_unavailable' };
+  const p = payload || {};
+  try {
+    const res = await lrService.enhanceView({
+      rawPath: p.rawPath, photoId: p.photoId,
+      on: p.on !== false, curves: p.curves || null, orig: p.orig || null,
+      historyTitle: p.historyTitle || ''
+    });
+    return Object.assign({ status: lrService.getStatus() }, res);
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('jp:lr-find-photo', async (_event, payload) => {
+  const p = payload || {};
+  const query = p.query || p;
+  // Priority 1: exact photoId sidecar written next to the exported JPEG by
+  // the plugin's "导出并附带 photoId" export action.
+  const jpgPath = String(p.jpgPath || p.exportedPath || '');
+  if (jpgPath) {
+    const stem = jpgPath.replace(/\.[^.\\/]+$/, '');
+    const sidecars = [jpgPath + '.jpa.json', stem + '.jpa.json'];
+    for (const sc of sidecars) {
+      try {
+        if (!fs.existsSync(sc)) continue;
+        const info = JSON.parse(fs.readFileSync(sc, 'utf8'));
+        if (info && info.rawPath) {
+          const best = {
+            path: info.rawPath,
+            fileName: path.basename(info.rawPath),
+            photoId: info.photoId || '',
+            captureTime: info.captureTime || '',
+            cameraModel: info.cameraModel || ''
+          };
+          return {
+            ok: true, source: 'jpa', query: query,
+            jpa: Object.assign({ sidecarPath: sc }, info),
+            match: { ok: true, ambiguous: false, best: best, matches: [best], source: 'jpa' }
+          };
+        }
+      } catch {}
+    }
+  }
+  if (lrService && lrService.getStatus().pluginOnline) {
+    try {
+      const res = await lrService.findPhotoInCatalog(query, { timeout: p.timeout || 12000 });
+      return Object.assign({ ok: !!(res.match && res.match.ok), source: 'catalog' }, res);
+    } catch (err) {
+      if (!(p.fallbackLocal !== false)) return { ok: false, source: 'catalog', error: err && err.message ? err.message : String(err) };
+    }
+  }
+  const settings = loadLrSettings();
+  const dirs = Array.isArray(p.dirs) && p.dirs.length ? p.dirs : settings.rawDirs;
+  if (lrService && dirs && dirs.length) {
+    const res = lrService.scanLocalPhoto(query, dirs);
+    return Object.assign({ ok: !!(res && res.ok), source: 'local' }, res);
+  }
+  return { ok: false, error: 'plugin_offline_and_no_raw_dirs' };
+});
+
+ipcMain.handle('jp:lr-launch', async () => {
+  try {
+    if (process.platform === 'darwin') {
+      execFile('open', ['-a', 'Adobe Lightroom Classic'], () => {});
+      return { ok: true };
+    }
+    if (process.platform === 'win32') {
+      execFile('cmd', ['/c', 'start', '', 'Adobe Lightroom Classic'], () => {});
+      return { ok: true };
+    }
+    return { ok: false, error: 'unsupported_platform' };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
 /* ---------- 检查更新 ---------- */
 ipcMain.handle('jp:update-check', (_event, force) => jpUpdater.checkForUpdate({
   force: force === true,
@@ -738,11 +1481,29 @@ ipcMain.handle('jp:update-state', () => jpUpdater.getUpdateState({
 }));
 
 /* ---------- 单实例 & 启动事件 ---------- */
+/* 插件通过 jptoolbox:// URL 拉起试车台（Lightroom Lua 沙箱无法直接 spawn 进程）：
+   macOS 走 open-url，Windows / Linux 走 second-instance 命令行参数。 */
+let pendingProtocolUrl = '';
+function isProtocolUrl(s) { return /^jptoolbox:\/\//i.test(String(s || '')); }
+function handleProtocolUrl(url) {
+  if (!isProtocolUrl(url)) return false;
+  if (!app.isReady()) { pendingProtocolUrl = url; return true; }
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  focusMainWindow();
+  return true;
+}
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    handleProtocolUrl(url);
+  });
+
   app.on('second-instance', (_event, argv) => {
+    const protoArg = (argv || []).find((a) => isProtocolUrl(a));
+    if (protoArg) { handleProtocolUrl(protoArg); return; }
     const imgs = extractImageArgs(argv);
     if (!mainWindow) createWindow();
     if (imgs.length) {
@@ -771,9 +1532,39 @@ if (!gotLock) {
         mainWindow.webContents.send('jp:upload-status', payload);
       }
     });
+    try {
+      lrService = lrBridge.createLrService({ verbose: false });
+      lrService.on('status', (st) => sendLr('jp:lr-status', st));
+      lrService.on('session', (session) => {
+        lrPendingSession = session;
+        lrSessionQueue.push(session);
+        if (lrSessionQueue.length > 60) lrSessionQueue.shift();
+        // 关闭窗口后 macOS 应用进程仍在后台运行：此时收到会话必须重建窗口，
+        // 否则 sendLr 落到不存在的窗口、focusMainWindow 直接返回，用户只剩 Lightroom 弹窗。
+        const hasWindow = !!(mainWindow && !mainWindow.isDestroyed());
+        if (!hasWindow) createWindow({ background: session.mode === 'auto' });
+        sendLr('jp:lr-session', session);
+        // batch / auto sessions must not steal focus on every photo
+        if (session.mode !== 'auto' && mainWindow && !mainWindow.isDestroyed()) focusMainWindow();
+      });
+      lrService.on('session-closed', (p) => {
+        lrSessionQueue.length = 0;
+        sendLr('jp:lr-event', { type: 'session.closed', payload: p });
+      });
+      lrService.on('plugin-event', (p) => sendLr('jp:lr-event', p));
+      lrService.start().catch(() => {});
+    } catch {
+      lrService = null;
+    }
     const startupImgs = extractImageArgs(process.argv);
     if (startupImgs.length) enqueueFiles(startupImgs, true);
     createWindow();
+    try { app.setAsDefaultProtocolClient('jptoolbox'); } catch {}
+    const startupProto = pendingProtocolUrl || (process.argv || []).find((a) => isProtocolUrl(a));
+    if (startupProto) {
+      pendingProtocolUrl = '';
+      setTimeout(() => { try { focusMainWindow(); } catch {} }, 600);
+    }
 
     // 启动后静默检查一次更新（24h 缓存生效时只是读本地文件，不发网络请求）
     setTimeout(() => {
@@ -792,6 +1583,7 @@ if (!gotLock) {
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      else focusMainWindow();
     });
   });
 
@@ -803,7 +1595,8 @@ if (!gotLock) {
     Promise.race([
       Promise.all([
         jpUpload.persistAllUploadCookies(),
-        jpStats.persistAllStatsCookies()
+        jpStats.persistAllStatsCookies(),
+        lrService ? lrService.stop().catch(() => {}) : Promise.resolve()
       ]),
       sleep(1200)
     ]).finally(() => {

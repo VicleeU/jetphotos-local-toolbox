@@ -16,6 +16,7 @@
 const { app, BrowserWindow, safeStorage, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const jpAdBlock = require('../jp-adblock');
 
 const STATS_PARTITION = 'persist:jp-stats';
 const STATS_ORIGIN_URL = 'https://www.jetphotos.com/';
@@ -1890,6 +1891,8 @@ function openStatsWindow() {
   const ses = wc.session;
   installStatsHeaderHook(ses);
   installStatsCookiePersistence(ses);
+  jpAdBlock.installAdBlock(ses);
+  jpAdBlock.attachAdBlock(wc);
   attachStatsLoginAssist(statsWindow);
   watchEdgeProfile(statsWindow);
   let pendingFr24Url = '';

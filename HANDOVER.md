@@ -669,3 +669,17 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **版本显示**：`jp-stats/index.js` 导出 `getEngineInfo()`，`main.js`/`preload.js` 增加 `jp:stats-engine-info`；设置 → 关于新增「内置 JP 统计台」行，显示 `JP 统计台 v2.9.9`（悬停显示 SHA/上游提交/构建时间）。该界面改动将在下一版安装包生效。
 - **防覆盖说明**：桌面壳层防封修改位于 `jp-stats/index.js`，同步只替换引擎文件，不会被上游覆盖；引擎层补丁通过上游 git 提交/tag 与同步脚本 11 项必需标记双重守护，上游大更新若抹掉会直接拦在同步/打包前。
 
+
+## 1.1.0 版本统一与源码镜像同步（2026-12-19 01:3x）
+
+- **版本号**：主工程 `jetphotos-tools/index.html` 三处版本标识（`brandVer` / `stVer` / `APP_VERSION` 回退值）`v1.0.23 → v1.1.0`；本仓库 `index.html`、`local.html`、`jetphotos-tools/index.html`、`jetphotos-tools/图片试车台.html` 与配套 `smoke.js` / `smoke-lr.js` 已全量同步（字节一致，SHA-256 `b6395c306b7789a1…`）。
+- **源码镜像**：`jp-desktop/` 从 1.0.5 补齐至 1.1.0（含 `dust-engine` / `geo-mapper` / `lr-bridge` / `jp-lr-plugin`、v2.9.16 统计台引擎、LR 插件），与主工程 `diff -rq` 零差异。
+- **拼包产物（仅本地打包，未发布）**：`图片试车台-Setup-1.1.0-win-x64.exe` 208,656,491 B，SHA-256 `cd2940c51b0e3a7c5f42d04fa4663b330d7475261acd3b9246536db27487b2f3`；`update/latest.json`、`dl/`、Release 资产均未改动（线上仍 1.0.5）。
+
+## v1.1.0 发布记录（2026-12-19）
+
+- **更新日志**：1. 适配更新后的 JetPhotos（统计台 v2.9.16 / 渐进式载入与断点续抓 / Cookie 超限修复 / 默认载入登录用户 ID；内置浏览器去广告）；2. 更新新版除尘图与新版直方图（曝光反差诊断 / 裁剪提示 / 旧版对照开关与灯箱旧版按钮）；3. Lightroom 联动升级（JPWorkbench 插件、写回、机身保护、纯除尘视图、修复点编辑）；4. 主题与面板动画、设置页 LR 联动分组与下拉；5. 版本统一 1.1.0。
+- **产物**（Electron 45.7.0，macOS / Windows 统一）：
+  - macOS DMG `jetphotos-local-toolbox-1.1.0-macOS-arm64.dmg`（164,563,566 bytes，约 157 MB）SHA-256 `b9d644b29d14e6ecb5f6c6c283b43a4129cb30a19f0434ebf007742dc1ff6dd2`
+  - Windows Setup `jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe`（208,656,491 bytes，约 199 MB）SHA-256 `cd2940c51b0e3a7c5f42d04fa4663b330d7475261acd3b9246536db27487b2f3`
+- **仓库更新**：应用源码 1.1.0（jetphotos-tools 副本、jp-desktop 源码含 dust-engine / geo-mapper / lr-bridge / jp-lr-plugin、v2.9.16 统计台引擎）；下载页 `index.html` 版本 / 链接 / SHA 更新为 1.1.0；`update/release-notes-1.1.0.md` + `update/latest.json` 更新为 1.1.0；`README.md` 同步；GitHub Release `v1.1.0` 上传 mac DMG / win Setup 及各自 `.sha256` 四份资产并设为 Latest；`dl/` 替换为 1.1.0 Windows Setup（WorkBuddy 托管镜像同步重发）。
