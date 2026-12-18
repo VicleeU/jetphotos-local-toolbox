@@ -4,7 +4,7 @@
 > Put the JetPhotos pre-submission review tools on your own machine — no more flaky network.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.0)
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
@@ -27,7 +27,7 @@ xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
 安装包：`jetphotos-local-toolbox-1.1.0-macOS-arm64.dmg`（157 MB）
-SHA-256：`4308f6870b3eb7d1d0e2ec5e8262a25b8a9131d64461923a525047572a4691bf`
+SHA-256：`b9d644b29d14e6ecb5f6c6c283b43a4129cb30a19f0434ebf007742dc1ff6dd2`
 
 ### 安装 · Windows（10 / 11，x64）
 
