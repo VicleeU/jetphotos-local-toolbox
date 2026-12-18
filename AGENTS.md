@@ -15,7 +15,7 @@
 | 桌面端主壳 | `jp-desktop/`（Electron 45.7.0；`main.js` 1610 行、`preload.js` 101 行、`updater.js`） |
 | Lightroom 插件 | `jp-lr-plugin/JPWorkbench.lrplugin/`（Lua 5.1，10 个文件） |
 | 统计台上游引擎 | `jp-desktop/jp-stats/engine/`（v2.9.16，由 `npm run sync:stats` 写入，**勿手改**） |
-| 发布仓库（独立 git） | `download-site/` → `git@github.com:VicleeU/jetphotos-local-toolbox.git`（HTTPS remote），分支 `main`，HEAD `dc51721`（clean） |
+| 发布仓库（独立 git） | `download-site/` → `git@github.com:VicleeU/jetphotos-local-toolbox.git`（HTTPS remote），分支 `main`，当前工作区干净（HEAD 以 `git log` 为准） |
 | GitHub Pages | `https://vicleeu.github.io/jetphotos-local-toolbox/`（直接由 `download-site/` 根目录生成） |
 | 主托管下载页 | `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` |
 | 线上 Release | `v1.1.0`（Latest），4 资产，见下 |
