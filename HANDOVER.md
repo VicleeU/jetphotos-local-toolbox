@@ -685,3 +685,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **仓库更新**：应用源码 1.1.0（jetphotos-tools 副本、jp-desktop 源码含 dust-engine / geo-mapper / lr-bridge / jp-lr-plugin、v2.9.16 统计台引擎）；下载页 `index.html` 版本 / 链接 / SHA 更新为 1.1.0；`update/release-notes-1.1.0.md` + `update/latest.json` 更新为 1.1.0；`README.md` 同步；GitHub Release `v1.1.0` 上传 mac DMG / win Setup 及各自 `.sha256` 四份资产并设为 Latest；`dl/` 替换为 1.1.0 Windows Setup（WorkBuddy 托管镜像同步重发）。
 
 - **托管页验证**：WorkBuddy 托管 `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` 已重发为 1.1.0（`index.html` V1.1.0 ×8、`update/latest.json` 1.1.0、`dl/jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe` 200 / 208,656,491 B）；GitHub Pages 同步生效（`vicleeu.github.io/jetphotos-local-toolbox/` V1.1.0 + latest.json 1.1.0）。同源旁支 `jetphotos-toolbox-12989...`（`wbapp_bCjyh…`）亦顺带更新为 1.1.0。
+
+- **2026-12-19 01:53 顶部 NEW 公告栏文案**：`index.html` 顶部 `.launch` 横幅改为「Win 版现已上线，v1.1.0 已适配新版 JetPhotos」（aria-label 同步），副文案仍为「Windows 10 / 11 · x64 · 免费下载」；窄屏 ≤720px 下主标题允许换行避免溢出。已提交推送（`dc794ad`），WorkBuddy 托管页（sharecode N4SUKPRBYB）与 GitHub Pages 均已生效。
