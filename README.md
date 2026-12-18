@@ -10,7 +10,7 @@
 
 ## 中文简介
 
-**图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录且由服务器生成结果图，无法直接调用；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方图做对照。
+**图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方输出做对照。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
 - **安装包**：[GitHub Release v1.1.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.0) — macOS 11+ / Apple Silicon（M 系列）DMG 约 157 MB；Windows 10 / 11（x64）安装版 Setup 约 199 MB（macOS / Windows 统一版本）
