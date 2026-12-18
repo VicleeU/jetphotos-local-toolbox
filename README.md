@@ -10,7 +10,7 @@
 
 ## 中文简介
 
-**图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方输出做对照。
+**图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具，同时定位为**面向自动化修图的可扩展框架平台**：采用模块化检测引擎、标准化数据契约与可插拔算法管线，通过工作流集成接口（如 Lightroom Classic 联动）将图像质检、缺陷定位与修复回写抽象为可复用的自动化处理链路，为后续自动化修图能力的扩展提供统一底座。官方审图工具需要登录；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方输出做对照。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
 - **安装包**：[GitHub Release v1.1.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.0) — macOS 11+ / Apple Silicon（M 系列）DMG 约 157 MB；Windows 10 / 11（x64）安装版 Setup 约 199 MB（macOS / Windows 统一版本）
@@ -61,7 +61,7 @@ SHA-256：`cd2940c51b0e3a7c5f42d04fa4663b330d7475261acd3b9246536db27487b2f3`
 
 ## English Overview
 
-**JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel.
+**JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel. The application is also positioned as an extensible framework platform for automated retouching, providing a modular inspection engine, standardized data contracts, pluggable algorithm pipelines, and workflow integration interfaces (such as the Lightroom Classic bridge) as a unified foundation for future automated retouching capabilities.
 
 - **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
 - **Release**: [v1.1.0](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.0) — macOS 11+ on Apple Silicon (DMG, ~157 MB) and Windows 10 / 11 x64 (Setup EXE, ~199 MB).
