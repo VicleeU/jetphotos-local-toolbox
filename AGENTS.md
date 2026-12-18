@@ -3,6 +3,8 @@
 > 交接核验时间：2026-12-19 01:55 GMT+8　｜　当前版本：**1.1.0**（macOS Apple Silicon / Windows x64）
 > 语言：与用户使用简体中文交流。
 > 先读本文件即可接手；更细的历史流水账见 `HANDOVER.md`（154 KB，按时间倒序追加在文末）和 `download-site/HANDOVER.md`。
+>
+> **交接时实测（2026-12-19 01:58）**：`check.sh syntax / copy / stats / dust / ui` 全绿（`SMOKE_OK` + `LR_UI_SMOKE_OK`），`npm run test:update` 11/11；GitHub Release `v1.1.0` 为 Latest，GitHub Pages 与 WorkBuddy 托管页 `update/latest.json` 均为 1.1.0。
 
 ---
 
