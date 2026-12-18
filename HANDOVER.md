@@ -1,5 +1,8 @@
 # 图片试车台 · 交接文档
 
+> ⚠️ **2026-12-19 01:55 新交接入口**：后续 Agent 请先读根目录 **`AGENTS.md`**（当前版本 1.1.0 的权威状态、目录地图、命令、红线、发布流程、遗留待办都在里面）。
+> 本文件是 2026-12-06 起的历史追加式流水账，最新记录在文末；如与 `AGENTS.md` 冲突，以 `AGENTS.md` 的实测状态为准（并顺手修正）。
+
 > 接手人请先读完第 0、1、7 节，再动代码。第 5 节是这三天最贵的资产（官方口径档案），
 > 很多结论是逐像素反解出来的，**改之前先看「不要动」那一行**。
 
@@ -687,3 +690,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **托管页验证**：WorkBuddy 托管 `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` 已重发为 1.1.0（`index.html` V1.1.0 ×8、`update/latest.json` 1.1.0、`dl/jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe` 200 / 208,656,491 B）；GitHub Pages 同步生效（`vicleeu.github.io/jetphotos-local-toolbox/` V1.1.0 + latest.json 1.1.0）。同源旁支 `jetphotos-toolbox-12989...`（`wbapp_bCjyh…`）亦顺带更新为 1.1.0。
 
 - **2026-12-19 01:53 顶部 NEW 公告栏文案**：`index.html` 顶部 `.launch` 横幅改为「Win 版现已上线，v1.1.0 已适配新版 JetPhotos」（aria-label 同步），副文案仍为「Windows 10 / 11 · x64 · 免费下载」；窄屏 ≤720px 下主标题允许换行避免溢出。已提交推送（`dc794ad`），WorkBuddy 托管页（sharecode N4SUKPRBYB）与 GitHub Pages 均已生效。
+
+- **2026-12-19 01:55 Agent 交接**：新增 `AGENTS.md`（面向后续 Agent 的权威交接：线上 1.1.0 状态与哈希、目录地图、防封红线与基线哈希、开发/自检、macOS+Windows 打包、发布流程、托管正主重发步骤、待办）；修正两份 README 的 macOS DMG SHA（`4308f687…` → `b9d644b2…`）与 Platform 徽章链接（v1.0.0 → v1.1.0），提交 `32cb87f`；本文件头部加 `AGENTS.md` 入口提示。
