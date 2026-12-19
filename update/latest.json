@@ -1,25 +1,25 @@
 {
-  "version": "1.1.0",
-  "tag": "v1.1.0",
-  "releasedAt": "2026-12-18T17:39:31Z",
-  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.0",
-  "notes": "## 更新内容\n\n1. 适配更新后的 JetPhotos：内置 JP 统计台升级至 v2.9.16，支持渐进式载入与断点续抓、修复 Cookie 超限问题、默认载入登录用户自己的 ID；内置浏览器（统计台 / 上传窗口）屏蔽顶部广告，保留登录与上传必需验证。\n2. 更新新版除尘图与新版直方图：按 JetPhotos 官方最新口径重算；亮度 / RGB 直方图新增曝光与反差诊断、欠曝过曝裁剪提示；面板可勾选「查看旧版直方图」「查看旧版除尘图」随时对照，图片灯箱新增「查看旧版直方图」按钮。\n3. Lightroom 联动升级（JPWorkbench 插件）：在 Lightroom 内完成脏点检测、预览与一键写回修复点；支持机身保护、显示标注 / 放大镜 / 隐藏效果 / 纯除尘视图，修复点可改名并调整半径、羽化与取样源。\n4. 界面与体验：瑞士航电 / 晴空琉璃双主题统一适配，右侧面板切换与展开加入平滑动画；设置页 LR 联动分组整理，脏点识别灵敏度改为下拉选择。\n5. 其他修复与优化，版本统一为 1.1.0（macOS Apple Silicon / Windows x64）。",
+  "version": "1.1.2",
+  "tag": "v1.1.2",
+  "releasedAt": "2026-12-19T16:00:28Z",
+  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.2",
+  "notes": "## 更新内容\n\n1. 修复新版 JetPhotos 快捷上传：修正上传入口选择（区分真实入口 `Choose a photo` 与隐藏占位输入框），解决打开上传页自动填入信息后第一张照片无预览、无法自动上传，以及首次点击上传出现 `This page couldn't load` 的问题；刷新或重新手动传图不再需要。\n2. 检查更新「下载更新」优先使用 WorkBuddy 托管线路：自动探测托管站上的同名安装包（HEAD + 文件大小校验），可用时优先从托管页下载、GitHub Release 作为备用；托管站无对应文件时自动回退 GitHub 链接。\n3. 适配新版 JetPhotos 页面调整：移除「打开官方亮度 / 三通道直方图」与「拖入官方图对比」入口（新版官方页面不再提供对应输出）；本地亮度 / RGB 直方图、新版直方图与除尘图计算、旧版直方图 / 除尘图对照、曝光与反差诊断等功能保留。\n4. 其他修复与优化，版本统一为 1.1.2（macOS Apple Silicon / Windows x64）。",
   "assets": {
     "mac-arm64": {
-      "name": "jetphotos-local-toolbox-1.1.0-macOS-arm64.dmg",
-      "size": 164563566,
-      "sha256": "b9d644b29d14e6ecb5f6c6c283b43a4129cb30a19f0434ebf007742dc1ff6dd2",
+      "name": "jetphotos-local-toolbox-1.1.2-macOS-arm64.dmg",
+      "size": 164562184,
+      "sha256": "11717c293d3a6f52382b4bac674198657505d00b17386aa74a457216d1c222cc",
       "urls": [
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.0/jetphotos-local-toolbox-1.1.0-macOS-arm64.dmg"
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.2/jetphotos-local-toolbox-1.1.2-macOS-arm64.dmg"
       ]
     },
     "win-x64": {
-      "name": "jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe",
-      "size": 208656491,
-      "sha256": "cd2940c51b0e3a7c5f42d04fa4663b330d7475261acd3b9246536db27487b2f3",
+      "name": "jetphotos-local-toolbox-1.1.2-Setup-win-x64.exe",
+      "size": 208654616,
+      "sha256": "446c69147c1c759211a123decb224fcf81c1d73e78973131fd8ec2e6090ad763",
       "urls": [
-        "https://jetphotos-toolbox.app.workbuddy.host/dl/jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe?sharecode=N4SUKPRBYB",
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.0/jetphotos-local-toolbox-1.1.0-Setup-win-x64.exe"
+        "https://jetphotos-toolbox.app.workbuddy.host/dl/jetphotos-local-toolbox-1.1.2-Setup-win-x64.exe?sharecode=N4SUKPRBYB",
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.2/jetphotos-local-toolbox-1.1.2-Setup-win-x64.exe"
       ]
     }
   }

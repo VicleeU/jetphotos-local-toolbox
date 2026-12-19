@@ -7,7 +7,7 @@
  *   1) 载入 index.html#demo（内置示例图）
  *   2) 依次切 7 个工具，确认面板有内容、无 JS 异常
  *   3) 校验亮度直方图 460×220、除尘图宽 1024（官方几何口径）
- *   4) 校验官方比对入口能吃掉一张自带 PNG 并给出统计
+ *   4) 校验官方直方图获取 / 拖入官方图比对入口已从直方图面板 UI 彻底移除
  */
 'use strict';
 
@@ -109,7 +109,7 @@ class CDP {
     await sleep(1600);
     check(await ev('typeof window.__jp === "object"'), '调试入口 __jp 已挂载');
 
-    const modes = ['dust', 'hist', 'rgb', 'horizon', 'center', 'preflight', 'official'];
+    const modes = ['dust', 'hist', 'rgb', 'horizon', 'center', 'preflight'];
     for (const m of modes) {
       await ev(`__jp.mode('${m}')`);
       await sleep(m === 'dust' ? 1500 : 500);
@@ -365,16 +365,36 @@ class CDP {
     const st = await ev('__jp.state()');
     check(st && st.canvasW > 0, `示例图已载入（${st && st.canvasW}×${st && st.canvasH}）`);
 
-    await ev("__jp.mode('official')");
-    await sleep(300);
-    const feed = await ev(`__jp.offFeed(${JSON.stringify(lum[2])})`);
-    check(feed && typeof feed.topMAE === 'number', `官方比对可用（灰顶 MAE ${feed && feed.topMAE}）`);
-    check(feed && feed.mae < 0.01 && feed.topMAE < 0.01, `亮度直方图自比对 MAE≈0（像素 ${feed && feed.mae} / 灰顶 ${feed && feed.topMAE}）`);
-
-    await ev("__jp.mode('rgb')");
-    await sleep(300);
-    const feedRgb = await ev(`__jp.offFeed(${JSON.stringify(rgb[2])})`);
-    check(feedRgb && feedRgb.mae < 0.01, `RGB 直方图自比对 MAE≈0（像素 ${feedRgb && feedRgb.mae}）`);
+    /* 2026-12-19：官方亮度/三通道直方图获取与拖入官方图对比已取消并从 UI 删除 */
+    const noOffUI = await ev(`(function(){
+      function snap(mode){
+        return new Promise(function(res){
+          __jp.mode(mode);
+          setTimeout(function(){
+            var p = document.getElementById('options');
+            var txt = p ? p.innerText : '';
+            res({
+              mode: mode,
+              ids: ['oRun','oDrop','oGet','oOpen','oView','oSave','oReset','oPrev'].filter(function(id){ return !!document.getElementById(id); }),
+              txtOff: /官方(亮度|三通道)直方图|拖入|逐像素 MAE/.test(txt),
+              hasSave: !!document.getElementById(mode === 'rgb' ? 'rSave' : 'hSave'),
+              hasCv: !!document.getElementById(mode === 'rgb' ? 'rgbCanvas' : 'histCanvas'),
+              hasLegacy: !!document.getElementById('hLegacy'),
+              hasView: !!document.getElementById('lbView')
+            });
+          }, 220);
+        });
+      }
+      return snap('hist').then(function(h){
+        return snap('rgb').then(function(r){
+          return { hist: h, rgb: r, offFeedGone: typeof __jp.offFeed === 'undefined' };
+        });
+      });
+    })()`);
+    check(noOffUI && noOffUI.offFeedGone &&
+          noOffUI.hist.ids.length === 0 && !noOffUI.hist.txtOff && noOffUI.hist.hasSave && noOffUI.hist.hasCv && noOffUI.hist.hasLegacy && noOffUI.hist.hasView &&
+          noOffUI.rgb.ids.length === 0 && !noOffUI.rgb.txtOff && noOffUI.rgb.hasSave && noOffUI.rgb.hasCv && noOffUI.rgb.hasLegacy && noOffUI.rgb.hasView,
+      `直方图面板已移除官方亮度/三通道直方图获取与拖入官方图对比入口，保留本地直方图/旧版对照/保存/大图（${JSON.stringify(noOffUI)}）`);
 
     /* 2026-12-18：新曝光诊断口径合成图断言（溢出看超出 ±1 堆积，不足看端坐标离 ±1 距离） */
     const expoSyn = await ev(`(async function(){

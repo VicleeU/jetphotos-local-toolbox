@@ -2921,7 +2921,7 @@ html[data-theme="clear-daylight"] .lrcpill.ok{background:var(--lg-ok-bg);color:v
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.1.0</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
+    <div class="brand"><span class="brand-title">图片试车台</span><span class="brand-ver" id="brandVer">v1.1.2</span><span class="brand-sub">JETPHOTOS本地审图工具箱</span></div>
     <div class="spacer"></div>
     <div class="top-actions">
       <button class="btn" id="btnFit">适应</button>
@@ -3157,8 +3157,8 @@ html[data-theme="clear-daylight"] .lrcpill.ok{background:var(--lg-ok-bg);color:v
               <ul class="mtools">
                 <li><b>01</b><div><strong>Preflight 投稿预检</strong>格式、体积、分辨率、长宽比、死黑/死白与主体锐度一键体检。</div></li>
                 <li><b>02</b><div><strong>Dust 灰尘检查</strong>1:1 官方同款直方图均衡 + AI 天空脏点扫描、3.5× 放大镜与多图纠错导出。</div></li>
-                <li><b>03</b><div><strong>Histogram 亮度直方图</strong>审查曝光分布与高光/阴影溢出，内置官方亮度直方图获取与逐像素对比。</div></li>
-                <li><b>04</b><div><strong>RGB 三通道直方图</strong>排查偏色与红/绿/蓝单通道溢出，内置官方三通道直方图获取与逐像素对比。</div></li>
+                <li><b>03</b><div><strong>Histogram 亮度直方图</strong>审查曝光分布与高光/阴影溢出。</div></li>
+                <li><b>04</b><div><strong>RGB 三通道直方图</strong>排查偏色与红/绿/蓝单通道溢出。</div></li>
                 <li><b>05</b><div><strong>Horizon 地平线检查</strong>在中线左右拉取 2 条及以上竖直线，透视解算水平倾角（配 3× 放大镜与旋转预览）。</div></li>
                 <li><b>06</b><div><strong>Center 居中检查</strong>AI 自动框选机身计算上下/左右居中差值，支持手动拖动 4 极值点微调。</div></li>
               </ul>
@@ -3337,8 +3337,8 @@ html[data-theme="clear-daylight"] .lrcpill.ok{background:var(--lg-ok-bg);color:v
             <div class="mset-cache-list">
               <div class="mset-cache-row">
                 <div class="mset-cache-info">
-                  <b>运行与官方图历史缓存</b>
-                  <span>官方图历史链接 <i id="stHistCnt" style="font-style:normal">0 条</i> · 运行视图内存缓存</span>
+                  <b>运行与历史链接缓存</b>
+                  <span>历史链接 <i id="stHistCnt" style="font-style:normal">0 条</i> · 运行视图内存缓存</span>
                 </div>
                 <em class="mset-cache-sz" id="stSoftCacheSize">0 B</em>
                 <button type="button" class="mset-row-btn" id="btnClearSoftCache">清除</button>
@@ -3395,7 +3395,7 @@ html[data-theme="clear-daylight"] .lrcpill.ok{background:var(--lg-ok-bg);color:v
           </div>
           <div class="mset-about">
             <div class="kv"><span>软件名称</span><b>图片试车台 · JetPhotos 本地审图工具箱</b></div>
-            <div class="kv"><span>当前版本</span><b id="stVer">v1.1.0</b></div>
+            <div class="kv"><span>当前版本</span><b id="stVer">v1.1.2</b></div>
             <div class="kv"><span>内置 JP 统计台</span><b id="stStatsEngine">—</b></div>
             <div class="kv" id="stUpdRow">
               <span>检查更新</span>
@@ -3417,7 +3417,7 @@ html[data-theme="clear-daylight"] .lrcpill.ok{background:var(--lg-ok-bg);color:v
             </div>
             <div class="kv"><span>AI 识别引擎</span><b id="stEngine">主体识别 · 脏点排查（CoreML / Vision）</b></div>
             <div class="kv"><span>运行环境</span><b id="stEnv">—</b></div>
-            <div class="mset-foot">所有预检、直方图统计、1:1 官方均衡除尘与 CMOS 脏点识别均在本地离线完成；仅在主动点击「获取官方除尘图 / 官方直方图」时，才通过中转服务生成临时公网直链供 JetPhotos 官方接口校验。</div>
+            <div class="mset-foot">所有预检、直方图统计、1:1 官方均衡除尘与 CMOS 脏点识别均在本地离线完成；仅在主动点击「获取官方除尘图」时，才通过中转服务生成临时公网直链供 JetPhotos 官方接口校验。</div>
           </div>
         </section>
       </div>
@@ -3537,7 +3537,7 @@ var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'
 var stage = $('#stage'), view = $('#view'), vctx = view.getContext('2d');
 var VW = 1, VH = 1, DPR = 1;
 
-var APP_VERSION = (window.__jpDesktop && window.__jpDesktop.version) ? ('v' + window.__jpDesktop.version) : 'v1.1.0';
+var APP_VERSION = (window.__jpDesktop && window.__jpDesktop.version) ? ('v' + window.__jpDesktop.version) : 'v1.1.2';
 if ($('#brandVer')) $('#brandVer').textContent = APP_VERSION;
 if ($('#stVer')) $('#stVer').textContent = APP_VERSION;
 var IS_WIN_DESK = !!(window.__jpDesktop && (window.__jpDesktop.platform === 'win32' || (!window.__jpDesktop.platform && /Win/i.test(navigator.platform || ''))));
@@ -7397,167 +7397,6 @@ function offCols(D, W){
 function curOffKind(){ return S.mode === 'rgb' ? 'rgb' : 'lum'; }
 function getOffSlot(kind){ return S.off.byType[kind === 'rgb' ? 'rgb' : 'lum']; }
 
-function offCompare(img, kind){
-  kind = kind || curOffKind();
-  var isRgb = (kind === 'rgb');
-  var slot = getOffSlot(kind);
-  if(!S.histData || !S.base){
-    slot.pre = img; S.off.pre = img; renderPanel();
-    toast('已收到官方图，但还没载入要对比的照片');
-    return;
-  }
-  var W = isRgb ? JH_W : LH_W, H = isRgb ? JH_H : LH_H;
-  var mine = isRgb ? jhRender(1) : lumRender(1);
-  if(!mine){ toast('本地直方图还没算出来'); return; }
-
-  var oc = document.createElement('canvas');
-  oc.width = W; oc.height = H;
-  var og = oc.getContext('2d', {willReadFrequently:true});
-  og.fillStyle = '#fff'; og.fillRect(0, 0, W, H);
-  og.imageSmoothingEnabled = (img.naturalWidth !== W || img.naturalHeight !== H);
-  og.drawImage(img, 0, 0, W, H);
-
-  var A = og.getImageData(0, 0, W, H).data;
-  var B = mine.getContext('2d', {willReadFrequently:true}).getImageData(0, 0, W, H).data;
-  var n = W * H, sum = 0, same = 0, over = 0, i, j, dr, dg, db, d;
-  var diff = new Uint8ClampedArray(n * 4);
-  for(i = 0; i < n; i++){
-    j = i * 4;
-    dr = A[j] - B[j]; dg = A[j+1] - B[j+1]; db = A[j+2] - B[j+2];
-    sum += (Math.abs(dr) + Math.abs(dg) + Math.abs(db)) / 3;
-    d = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
-    if(d === 0) same++;
-    if(d > 3) over++;
-    var v = Math.min(255, d * 4);
-    diff[j] = v; diff[j+1] = v; diff[j+2] = v; diff[j+3] = 255;
-  }
-
-  var stats = {
-    kind: kind,
-    mae: sum / n,
-    same: same / n * 100,
-    over: over / n * 100,
-    topMAE: null, cols: 0, dl: null, dr: null, peakA: 0, peakB: 0, peak: 0,
-    sw: img.naturalWidth, sh: img.naturalHeight
-  };
-  if(!isRgb){
-    var ca = offCols(A, W), cb = offCols(B, W);
-    var tsum = 0, tcnt = 0, x;
-    for(x = 3; x <= 457; x++){
-      if(ca.has[x] && cb.has[x]){ tsum += Math.abs(ca.top[x] - cb.top[x]); tcnt++; }
-    }
-    var pa = 0, pb = 0;
-    for(x = 0; x < W; x++){
-      if(ca.has[x] && (218 - ca.top[x]) > pa) pa = 218 - ca.top[x];
-      if(cb.has[x] && (218 - cb.top[x]) > pb) pb = 218 - cb.top[x];
-    }
-    stats.topMAE = tcnt ? tsum / tcnt : 0;
-    stats.cols = tcnt;
-    stats.dl = (ca.lo < 0 || cb.lo < 0) ? null : (cb.lo - ca.lo);
-    stats.dr = (ca.hi < 0 || cb.hi < 0) ? null : (cb.hi - ca.hi);
-    stats.peakA = pa; stats.peakB = pb;
-    stats.peak = pa ? pb / pa * 100 : 0;
-  }
-
-  var cmpCv = offCompose(oc, mine, diff, kind);
-  slot.img = img; slot.stats = stats; slot.cmp = cmpCv; slot.pre = null; slot.err = '';
-  S.off.img = img; S.off.stats = stats; S.off.cmp = cmpCv;
-  if(!isRgb){
-    S.hist.offImg = img;
-    S.hist.stats = { mae: stats.mae, same: stats.same, over: stats.over };
-  }
-  renderPanel();
-  showCmp(isRgb ? 'rgb' : 'hist', img, mine);
-}
-
-/* 拼一张三行对比图：官方 / 本工具 / 差异（×4 增益） */
-function offCompose(oc, mine, diff, kind){
-  var isRgb = (kind === 'rgb');
-  var W0 = isRgb ? JH_W : LH_W, H0 = isRgb ? JH_H : LH_H;
-  var labH = 17, gap = 7;
-  var W = W0 + 2, H = 3 * (labH + H0) + 2 * gap + 4;
-  var cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  var g = cv.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-  g.font = '600 11px -apple-system,"PingFang SC",sans-serif';
-  g.textBaseline = 'alphabetic';
-
-  var labels = isRgb
-    ? ['官方 RGB Histogram', '本工具 RGB · 官方同款', '差异（×4 增益）']
-    : ['官方 Histogram', '本工具亮度 · 官方同款', '差异（×4 增益）'];
-  var y = 2;
-  for(var i = 0; i < 3; i++){
-    g.fillStyle = i === 2 ? '#b25000' : '#5d6878';
-    g.fillText(labels[i], 3, y + 12);
-    var yy = y + labH;
-    if(i === 0) g.drawImage(oc, 1, yy);
-    else if(i === 1) g.drawImage(mine, 1, yy, W0, H0);
-    else{
-      var dc = document.createElement('canvas');
-      dc.width = W0; dc.height = H0;
-      dc.getContext('2d').putImageData(new ImageData(diff, W0, H0), 0, 0);
-      g.drawImage(dc, 1, yy);
-    }
-    g.strokeStyle = '#e9edf2'; g.lineWidth = 1;
-    g.strokeRect(1.5, yy + 0.5, W0 - 1, H0 - 1);
-    y = yy + H0 + gap;
-  }
-  return cv;
-}
-
-function drawOffCmp(){
-  var cv = document.getElementById('offCmp');
-  var slot = getOffSlot(curOffKind());
-  if(!cv || !slot || !slot.cmp) return;
-  var src = slot.cmp;
-  if(cv.width !== src.width || cv.height !== src.height){ cv.width = src.width; cv.height = src.height; }
-  var g = cv.getContext('2d');
-  g.clearRect(0, 0, cv.width, cv.height);
-  g.drawImage(src, 0, 0);
-}
-
-function offLoadFile(f, kind){
-  kind = kind || curOffKind();
-  loadImgFile(f, function(im){
-    var ar = im.naturalWidth / im.naturalHeight;
-    if(Math.abs(ar - LH_W / LH_H) > 0.05) toast('尺寸 ' + im.naturalWidth + '×' + im.naturalHeight + ' 不像官方直方图，仍按 460×220 归一化比对');
-    offCompare(im, kind);
-  }, '图片读取失败');
-}
-
-/* 页内直接取官方图：
-   ① 先试 CORS 模式（能读到像素 → 直接逐项比对）
-   ② 再试普通 <img>（只能显示，接口没给 ACAO 时 canvas 会被污染）
-   ③ 都不行 → 交给「新标签页打开」（Cloudflare 只放行顶层导航时走这条） */
-function offTry(url){
-  return new Promise(function(res){
-    var settled = false;
-    function finish(v){ if(settled) return; settled = true; res(v); }
-    var t1 = setTimeout(function(){ finish({ok:false, why:'timeout'}); }, 8000);
-    var im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = function(){
-      clearTimeout(t1);
-      var readable = true;
-      try{
-        var c = document.createElement('canvas'); c.width = 8; c.height = 8;
-        var g = c.getContext('2d'); g.drawImage(im, 0, 0); g.getImageData(0, 0, 1, 1);
-      }catch(e){ readable = false; }
-      finish({ok:true, im:im, readable:readable});
-    };
-    im.onerror = function(){
-      clearTimeout(t1);
-      var t2 = setTimeout(function(){ finish({ok:false, why:'timeout'}); }, 8000);
-      var im2 = new Image();
-      im2.onload = function(){ clearTimeout(t2); finish({ok:true, im:im2, readable:false}); };
-      im2.onerror = function(){ clearTimeout(t2); finish({ok:false, why:'blocked'}); };
-      im2.src = url;
-    };
-    im.src = url;
-  });
-}
-
 /* 上传原图到中转 → 拿到公网直链 → 打开官方直方图
    · 必须传原始 File：官方是在原图分辨率上统计的，缩放过的 canvas 会改变分布
    · window.open 在异步回调里会被当成弹窗拦掉，所以点击时先同步开空白页，拿到链接再跳 */
@@ -7985,8 +7824,8 @@ function renderPanel(){
     box.appendChild(bar);
   }
   wirePanel();
-  if(S.mode==='hist'){ drawHist(); drawOffCmp(); }
-  if(S.mode==='rgb'){ drawRGBHist(); drawOffCmp(); }
+  if(S.mode==='hist'){ drawHist(); }
+  if(S.mode==='rgb'){ drawRGBHist(); }
   if(S.mode==='dust') drawCmp();
 }
 
@@ -8269,124 +8108,7 @@ function histHTML(){
     '<div class="kv"><span>中位数</span><b>'+st.med+'</b></div>'+
     '<div class="kv"><span>有效范围</span><b>'+st.min+' – '+st.max+'</b></div>'+
   '</div>'+
-  '<div class="btnrow"><button class="btn" id="hSave">保存本地 PNG</button></div>'+
-  officialCardHTML('lum');
-}
-
-function officialCardHTML(kind){
-  var isRgb = (kind === 'rgb');
-  var st = S.off, slot = getOffSlot(kind), hist = offList(), chips = '', i;
-  for(i = 0; i < hist.length; i++){
-    chips += '<button class="chip" data-ou="' + esc(hist[i]) + '">' + esc(offShort(hist[i])) + '</button>';
-  }
-  var label = isRgb ? '官方三通道直方图' : '官方亮度直方图';
-  var photo = st.upUrl || offParse(st.url);
-  var href = photo ? offURL(photo, kind) : '';
-
-  var badgeCls = st.pinging ? 'warn' : (st.alive === 'ok' ? 'ok' : (st.alive === 'down' ? 'bad' : 'warn'));
-  var badgeTxt = st.pinging ? '中转检测中'
-    : st.alive === 'ok' ? ('中转在线' + (st.aliveMs ? ' ' + st.aliveMs + 'ms' : ''))
-    : st.alive === 'down' ? '中转休眠'
-    : 'JetPhotos';
-
-  var html = '<div class="dscan">'+
-    '<div class="dhd"><span>'+label+'</span><em class="'+badgeCls+'">'+badgeTxt+'</em></div>'+
-    '<div class="dbody">';
-
-  if(st.busy && st.goal !== 'dust'){
-    var upSz = '';
-    if(S.rawFile && S.rawFile.size){
-      upSz = S.rawFile.size >= 1048576
-        ? (S.rawFile.size / 1048576).toFixed(1) + ' MB'
-        : Math.round(S.rawFile.size / 1024) + ' KB';
-    }
-    var upTxt = st.waitMsg || ('正在上传原图… ' + (st.upPct||0) + '%' + (upSz?'（'+upSz+'）':''));
-    html += '<div class="upbar"><i style="width:'+(st.upPct||0)+'%"></i></div>'+
-            '<p class="tip" id="oPct"><span id="oPctTxt">'+esc(upTxt)+'</span></p>';
-  }else if(st.upUrl){
-    html += '<div class="btnrow" style="margin-top:0">'+
-            '<a class="btn primary" id="oOpen" style="flex:1;text-align:center" href="'+esc(href)+'" target="_blank" rel="noopener">打开'+label+'</a></div>'+
-            '<div class="btnrow"><button class="btn" id="oAgain">重新上传</button>'+
-            '<button class="btn" id="oCopyUp">复制图片直链</button></div>'+
-            '<a class="olink" href="'+esc(st.upUrl)+'" target="_blank" rel="noopener">'+esc(st.upUrl)+'</a>';
-    if(st.upNote) html += '<p class="tip">'+esc(st.upNote)+'</p>';
-  }else{
-    html += '<div class="btnrow" style="margin-top:0">'+
-            '<button class="btn primary" id="oRun" style="flex:1">获取'+label+'</button></div>';
-  }
-
-  if(st.upErr){
-    html += '<p class="tip" style="color:#cc3344">上传失败：'+esc(st.upErr)+'</p>'+
-            '<div class="btnrow"><button class="btn" id="oRetry">再试一次</button>'+
-            '<button class="btn" id="oPing">检测中转</button></div>';
-  }
-
-  html += '<div class="sep" style="margin:10px 0"></div>'+
-    '<div class="dropz" id="oDrop">拖入 / '+(IS_WIN_DESK?'Ctrl+V':'⌘V')+' / 点击选择 <b>'+label+'</b></div>';
-
-  html += '<details class="adv"><summary>手动粘贴公网链接</summary>'+
-    '<input id="oUrl" class="inp" type="text" spellcheck="false" placeholder="https://…/photo.jpg" value="'+esc(st.url)+'">'+
-    '<div class="btnrow"><button class="btn" id="oGet">获取官方图</button>'+
-    (href?'<a class="btn" href="'+esc(href)+'" target="_blank" rel="noopener">新标签页</a>':'')+'</div>'+
-    (chips?'<div class="chips">'+chips+'</div>':'')+
-    '</details>';
-
-  if(slot.err){
-    html += '<p class="tip" style="color:#cc3344">页内取图受限（'+esc(slot.err)+'），请用新标签页打开</p>';
-  }
-  if(slot.pre){
-    html += '<div class="sep" style="margin:10px 0"></div>'+
-      '<div class="kv" style="border:0;padding:0 0 6px"><span>官方图预览</span><b>' + slot.pre.naturalWidth + '×' + slot.pre.naturalHeight + '</b></div>'+
-      '<div id="oPrev"></div>';
-  }
-  if(slot.stats) html += offStatHTML(kind);
-
-  html += '</div></div>';
-  return html;
-}
-
-function offStatHTML(kind){
-  var slot = getOffSlot(kind);
-  var s = slot && slot.stats;
-  if(!s) return '';
-  var isRgb = (kind === 'rgb');
-  var body = '<div class="sep" style="margin:10px 0"></div>';
-  if(slot.img){
-    body += '<div class="btnrow" style="margin-top:0"><button class="btn primary" id="oView" style="flex:1">主页面上下对比</button></div>';
-  }
-  if(!isRgb && s.topMAE !== null){
-    var cls = s.topMAE <= 3 ? 'ok' : (s.topMAE <= 6 ? '' : 'warn');
-    var verdict = s.topMAE <= 3 ? '一致' : (s.topMAE <= 6 ? '轻微偏差' : '明显偏差');
-    var dl = (s.dl === null) ? '—' : (s.dl > 0 ? '+' + s.dl : String(s.dl));
-    var dr = (s.dr === null) ? '—' : (s.dr > 0 ? '+' + s.dr : String(s.dr));
-    body += ''+
-    '<div class="stat3">'+
-      '<div><span>灰顶误差</span><b class="' + cls + '">' + s.topMAE.toFixed(2) + '</b></div>'+
-      '<div><span>端点差 L/R</span><b>' + dl + ' / ' + dr + '</b></div>'+
-      '<div><span>峰值比</span><b>' + s.peak.toFixed(0) + '%</b></div>'+
-    '</div>'+
-    '<canvas id="offCmp" class="hist"></canvas>'+
-    '<div class="kv"><span>逐像素 MAE</span><b>' + s.mae.toFixed(2) + ' / 255</b></div>'+
-    '<div class="kv"><span>完全相同像素</span><b>' + s.same.toFixed(1) + '%</b></div>'+
-    '<div class="kv"><span>差 &gt;3 的像素</span><b>' + s.over.toFixed(1) + '%</b></div>'+
-    '<div class="kv"><span>峰值高度 官方 / 本地</span><b>' + s.peakA + ' / ' + s.peakB + ' px</b></div>'+
-    '<div class="kv"><span>结论</span><b class="' + cls + '">' + verdict + '</b></div>';
-  }else{
-    var rcls = s.mae <= 2 ? 'ok' : (s.mae <= 5 ? '' : 'warn');
-    var rverdict = s.mae <= 2 ? '高度一致' : (s.mae <= 5 ? '轻微偏差' : '存在偏差');
-    body += ''+
-    '<div class="stat3">'+
-      '<div><span>MAE</span><b class="' + rcls + '">' + s.mae.toFixed(2) + '</b></div>'+
-      '<div><span>完全相同</span><b>' + s.same.toFixed(1) + '%</b></div>'+
-      '<div><span>差 &gt;3</span><b>' + s.over.toFixed(1) + '%</b></div>'+
-    '</div>'+
-    '<canvas id="offCmp" class="hist"></canvas>'+
-    '<div class="kv"><span>官方图尺寸</span><b>' + s.sw + ' × ' + s.sh + '</b></div>'+
-    '<div class="kv"><span>结论</span><b class="' + rcls + '">' + rverdict + '</b></div>';
-  }
-  body += '<div class="btnrow"><button class="btn" id="oSave">保存对比图</button>'+
-          '<button class="btn" id="oReset">清除</button></div>';
-  return body;
+  '<div class="btnrow"><button class="btn" id="hSave">保存本地 PNG</button></div>';
 }
 
 function rgbHTML(){
@@ -8404,8 +8126,7 @@ function rgbHTML(){
     '<div class="kv"><span>B 均值 · 溢出</span><b class="'+cls(B)+'">'+B.mean.toFixed(0)+' · '+B.hi.toFixed(2)+'%</b></div>'+
     '<div class="kv"><span>死黑 R / G / B</span><b>'+R.lo.toFixed(2)+' / '+G.lo.toFixed(2)+' / '+B.lo.toFixed(2)+'%</b></div>'+
   '</div>'+
-  '<div class="btnrow"><button class="btn" id="rSave">保存本地 PNG</button></div>'+
-  officialCardHTML('rgb');
+  '<div class="btnrow"><button class="btn" id="rSave">保存本地 PNG</button></div>';
 }
 
 function horizonHTML(){
@@ -9147,94 +8868,7 @@ function wirePanel(){
     a.click();
   });
 
-  /* 官方直方图（内置于亮度直方图 & 三通道直方图） */
-  var offKind = curOffKind();
-  var offSlot = getOffSlot(offKind);
-  on('oRun','click', function(){ S.off.type = curOffKind(); S.off.goal = 'hist'; offUpload(); });
-  on('oRetry','click', function(){ S.off.type = curOffKind(); S.off.goal = 'hist'; S.off.upErr = ''; S.off.busy = false; offUpload(); });
-  on('oPing','click', function(){ S.off.pinged = 0; offPing(); toast('正在检测中转…'); });
   on('cmpClose','click', hideCmp);
-  if((S.mode === 'hist' || S.mode === 'rgb') && !S.off.pinged) setTimeout(offPing, 80);
-  on('oAgain','click', function(){ S.off.type = curOffKind(); S.off.goal = 'hist'; S.off.upUrl = ''; S.off.upNote = ''; offUpload(); });
-  on('oCopyUp','click', function(){
-    if(!S.off.upUrl){ toast('还没上传'); return; }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(S.off.upUrl).then(function(){ toast('图片直链已复制'); }, function(){ toast(S.off.upUrl); });
-    } else toast(S.off.upUrl);
-  });
-  on('oUrl','input', function(e){
-    S.off.url = e.target.value;
-    var a = document.getElementById('oOpen');
-    var photo = offParse(e.target.value);
-    if(a) a.href = photo ? offURL(photo, curOffKind()) : '#';
-  });
-  on('oGet','click', function(){
-    if(S.off.busy) return;
-    var kind = curOffKind(), slot = getOffSlot(kind);
-    var inp = document.getElementById('oUrl');
-    var photo = offParse(inp ? inp.value : S.off.url);
-    if(!photo){ toast('先粘贴图片的公网直链'); return; }
-    S.off.url = photo; S.off.type = kind; offPush(photo);
-    slot.err = ''; slot.pre = null; S.off.busy = true;
-    renderPanel();
-    offTry(offURL(photo, kind)).then(function(r){
-      S.off.busy = false;
-      if(r.ok && r.readable){
-        if(S.base){ offCompare(r.im, kind); toast('已取到官方图并自动比对'); }
-        else { slot.pre = r.im; renderPanel(); toast('已取到官方图；载入照片后可逐项比对'); }
-      }else if(r.ok){
-        slot.pre = r.im; renderPanel(); toast('官方图已取到（只读预览）');
-      }else{
-        slot.err = (r.why === 'timeout') ? '超时' : '被 Cloudflare 拦下（403）';
-        renderPanel(); toast('页内取图失败，改用「新标签页」');
-      }
-    });
-  });
-  on('oView','click', function(){
-    var kind = curOffKind(), slot = getOffSlot(kind);
-    if(slot && slot.img) showCmp(kind === 'rgb' ? 'rgb' : 'hist', slot.img, kind === 'rgb' ? jhRender(1) : lumRender(1));
-  });
-  var pv = document.getElementById('oPrev');
-  if(pv && offSlot && offSlot.pre){ offSlot.pre.className = 'hist'; pv.appendChild(offSlot.pre); }
-  $$('#options .chip[data-ou]').forEach(function(b){
-    b.addEventListener('click', function(){
-      S.off.url = b.dataset.ou; offPush(b.dataset.ou); renderPanel();
-      var inp = document.getElementById('oUrl');
-      if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    }, bindOpts);
-  });
-  var dz = document.getElementById('oDrop');
-  if(dz){
-    dz.addEventListener('click', function(){
-      var inp = document.createElement('input');
-      inp.type = 'file'; inp.accept = 'image/*';
-      inp.addEventListener('change', function(){ if(inp.files && inp.files[0]) offLoadFile(inp.files[0], curOffKind()); });
-      inp.click();
-    }, bindOpts);
-    dz.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.add('hot'); }, bindOpts);
-    dz.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.add('hot'); }, bindOpts);
-    dz.addEventListener('dragleave', function(){ dz.classList.remove('hot'); }, bindOpts);
-    dz.addEventListener('drop', function(e){
-      e.preventDefault(); e.stopPropagation();
-      dz.classList.remove('hot');
-      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if(f) offLoadFile(f, curOffKind());
-    }, bindOpts);
-  }
-  on('oSave','click', function(){
-    var kind = curOffKind(), slot = getOffSlot(kind);
-    if(!slot || !slot.cmp){ toast('还没有对比结果'); return; }
-    var a = document.createElement('a');
-    a.download = (kind === 'rgb' ? '官方RGB对比-' : '官方亮度对比-') + String(S.name || 'hist').replace(/\.[^.]+$/, '') + '.png';
-    a.href = slot.cmp.toDataURL('image/png');
-    a.click();
-  });
-  on('oReset','click', function(){
-    var kind = curOffKind(), slot = getOffSlot(kind);
-    slot.img = null; slot.stats = null; slot.cmp = null; slot.pre = null; slot.err = '';
-    if(kind === 'lum'){ S.hist.offImg = null; S.hist.stats = null; }
-    renderPanel(); toast('已清除对比结果');
-  });
 
   /* horizon */
   on('hDraw','click',function(){
@@ -9951,21 +9585,7 @@ window.addEventListener('paste', function(e){
     if(it[i].type && it[i].type.indexOf('image') === 0){
       var f = it[i].getAsFile();
       if(f){
-        if((S.mode === 'hist' || S.mode === 'rgb') && S.base){
-          /* 粘贴 460×220 比例的小图 → 自动作为官方直方图比对；否则当作新照片载入 */
-          var kind = curOffKind();
-          loadImgFile(f, function(im){
-            var w = im.naturalWidth, h = im.naturalHeight;
-            if(w <= 640 && h <= 360 && Math.abs(w / Math.max(1, h) - LH_W / LH_H) < 0.25){
-              offCompare(im, kind);
-            }else{
-              if(im.__srcUrl) try{ URL.revokeObjectURL(im.__srcUrl); }catch(err){}
-              loadFile(f, { source:'paste' });
-            }
-          }, '图片读取失败');
-        }else{
-          loadFile(f, { source:'paste' });
-        }
+        loadFile(f, { source:'paste' });
         break;
       }
     }
@@ -10133,14 +9753,6 @@ window.__jp = {
   offUpload: function(){ offUpload(); return true; },
   /* 官方向：拼链接 / 喂一张官方 PNG 做比对，返回统计 */
   offURL: function(photo, type){ return offURL(offParse(photo), type || 'lum'); },
-  offFeed: function(dataUrl){
-    return new Promise(function(res, rej){
-      var im = new Image();
-      im.onload = function(){ offCompare(im); res(S.off.stats); };
-      im.onerror = rej;
-      im.src = dataUrl;
-    });
-  },
   /* 调试：喂一张「官方除尘图」（和拖进除尘拖动区同一条路径） */
   feedDust: function(dataUrl){
     return new Promise(function(res, rej){
@@ -10913,6 +10525,9 @@ if(window.__jpDesktop && typeof window.__jpDesktop.onOpenFile === 'function'){
         if(dlEl){
           var hasAsset = !!(updData.asset && updData.asset.urls && updData.asset.urls.length);
           dlEl.style.display = hasAsset ? '' : 'none';
+          var firstUrl = hasAsset ? String(updData.asset.urls[0] || '') : '';
+          var viaWb = (updData.asset && updData.asset.downloadHost === 'workbuddy') || /^https:\/\/jetphotos-toolbox\.app\.workbuddy\.host\//i.test(firstUrl);
+          dlEl.title = !hasAsset ? '' : (viaWb ? '从 WorkBuddy 托管线路下载（GitHub 为备用）' : '从 GitHub Release 下载');
         }
       }
     }

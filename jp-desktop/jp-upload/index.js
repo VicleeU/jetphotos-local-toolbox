@@ -950,7 +950,12 @@ function buildInspectScript(site) {
       });
       var isLogin = loginPathRe.test(pathname) || hasVisiblePwd;
 
-      /* 查找页面中可用于照片上传的 <input type="file">（支持普通与 Dropzone 隐藏上传框） */
+      /* 查找页面中可用于照片上传的 <input type="file">（支持普通与 Dropzone 隐藏上传框）
+       * 2026-12 JetPhotos 改版：页面同时存在两个 file input——
+       *   a) 拖拽区真实输入框 input[aria-label="Choose a photo"].sr-only（React onChange 驱动挂载、预检、预约与直传）
+       *   b) 隐藏的表单占位 input#uploadFormPhoto[hidden][name=photo]（仅提交占位，页面状态不认）
+       * 旧的按 name/id 打分把隐藏占位排到最前，导致文件挂上去页面毫无反应；这里优先可见/带无障碍标签的输入框，
+       * 对 hidden / 无渲染盒的占位输入框大幅降分。 */
       var fileInputs = Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'));
       var scored = [];
       for (var i = 0; i < fileInputs.length; i++) {
@@ -961,6 +966,12 @@ function buildInspectScript(site) {
         var score = 10;
         if (/image|jpg|jpeg/.test((inp.accept || '').toLowerCase())) score += 20;
         if (/dz-hidden-input|dropzone|photo|upload|file/.test(sig)) score += 15;
+        var aria = String(inp.getAttribute('aria-label') || '').toLowerCase();
+        if (/photo|image|picture|upload|choose|select/.test(aria)) score += 25;
+        var hiddenAttr = !!(inp.hidden || inp.hasAttribute('hidden'));
+        var rects = 0;
+        try { rects = inp.getClientRects ? inp.getClientRects().length : 0; } catch (e) {}
+        if (hiddenAttr || (!rects && inp.offsetParent === null)) score -= 60;
         if (uploadPathRe.test(pathname)) score += 20;
         scored.push({ el: inp, score: score, count: (inp.files && inp.files.length) || 0 });
       }
@@ -1101,7 +1112,7 @@ function buildInspectScript(site) {
 /* ---------- CDP 查找最佳 <input type="file"> 节点表达式 ---------- */
 const FIND_BEST_FILE_INPUT_EXPR = `(function(){
   var list = Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'));
-  var best = null, bestScore = -1;
+  var best = null, bestScore = -Infinity;
   for (var i = 0; i < list.length; i++) {
     var inp = list[i];
     if (inp.disabled) continue;
@@ -1110,6 +1121,14 @@ const FIND_BEST_FILE_INPUT_EXPR = `(function(){
     var score = 10;
     if (/image|jpg|jpeg/.test((inp.accept || '').toLowerCase())) score += 20;
     if (/dz-hidden-input|dropzone|photo|upload|file/.test(sig)) score += 15;
+    /* 2026-12 JetPhotos 改版：真实入口是带 aria-label="Choose a photo" 的拖拽区输入框；
+     * 隐藏的 #uploadFormPhoto 只是表单占位（挂上去页面状态不认、还会污染后续提交）。 */
+    var aria = String(inp.getAttribute ? (inp.getAttribute('aria-label') || '') : '').toLowerCase();
+    if (/photo|image|picture|upload|choose|select/.test(aria)) score += 25;
+    var hiddenAttr = !!(inp.hidden || (inp.hasAttribute && inp.hasAttribute('hidden')));
+    var rects = 0;
+    try { rects = inp.getClientRects ? inp.getClientRects().length : 0; } catch (e) {}
+    if (hiddenAttr || (!rects && inp.offsetParent === null)) score -= 60;
     if (score > bestScore) { bestScore = score; best = inp; }
   }
   return best;

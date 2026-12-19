@@ -692,3 +692,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **2026-12-19 01:53 顶部 NEW 公告栏文案**：`index.html` 顶部 `.launch` 横幅改为「Win 版现已上线，v1.1.0 已适配新版 JetPhotos」（aria-label 同步），副文案仍为「Windows 10 / 11 · x64 · 免费下载」；窄屏 ≤720px 下主标题允许换行避免溢出。已提交推送（`dc794ad`），WorkBuddy 托管页（sharecode N4SUKPRBYB）与 GitHub Pages 均已生效。
 
 - **2026-12-19 01:55 Agent 交接**：新增 `AGENTS.md`（面向后续 Agent 的权威交接：线上 1.1.0 状态与哈希、目录地图、防封红线与基线哈希、开发/自检、macOS+Windows 打包、发布流程、托管正主重发步骤、待办）；修正两份 README 的 macOS DMG SHA（`4308f687…` → `b9d644b2…`）与 Platform 徽章链接（v1.0.0 → v1.1.0），提交 `32cb87f`；本文件头部加 `AGENTS.md` 入口提示。
+
+- **2026-12-19 23:3x 检查更新下载优先 WorkBuddy 托管**：`jp-desktop/updater.js` 新增 `preferWorkbuddyMirror`/`probeWorkbuddyMirror`/`workbuddyMirrorUrl`，GitHub 线路拿到新版本后 HEAD 探测 `jetphotos-toolbox.app.workbuddy.host/dl/<asset>?sharecode=N4SUKPRBYB`（2.5s 超时 + content-length 与 asset.size 校验），成功则排到 `asset.urls[0]` 并标 `downloadHost='workbuddy'`，失败回退 GitHub；macOS DMG 未托管（404）自动回退；前端 `#stUpdDlBtn` 加 title 提示线路；单测 14/14、真实网络验证通过；mac 已重建安装，Win 1.1.2 包为改前产物需重打；未提交未发布。

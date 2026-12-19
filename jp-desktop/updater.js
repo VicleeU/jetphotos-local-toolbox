@@ -5,6 +5,8 @@
  *
  * 只做「查询版本 + 下载地址 + 更新日志」的归一化，不负责下载安装；
  * 请求全部在主进程发起（Electron net.fetch 会走系统代理），纯网络/纯数据逻辑。
+ * 下载线路：如果 WorkBuddy 托管站 dl/ 上已有同名安装包（HEAD 探测 + 大小校验通过），
+ * 无论版本信息来自哪条线路，都把托管镜像地址排到 asset.urls[0]；否则保留 GitHub 原链接。
  * 环境变量（用于自测/离线桩）：
  *   JP_UPDATE_ENDPOINT          覆盖 GitHub API 地址
  *   JP_UPDATE_WB_ENDPOINT       覆盖 WorkBuddy 清单地址
@@ -19,8 +21,10 @@ const path = require('path');
 const REPO = 'VicleeU/jetphotos-local-toolbox';
 const DEFAULT_GITHUB_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const WORKBUDDY_SHARECODE = 'N4SUKPRBYB';
+const WORKBUDDY_HOST = 'jetphotos-toolbox.app.workbuddy.host';
+const WORKBUDDY_DL_BASE = `https://${WORKBUDDY_HOST}/dl`;
 const DEFAULT_WB_URLS = [
-  `https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=${WORKBUDDY_SHARECODE}`
+  `https://${WORKBUDDY_HOST}/update/latest.json?sharecode=${WORKBUDDY_SHARECODE}`
 ];
 const DEFAULT_PAGES_URLS = [
   `https://vicleeu.github.io/jetphotos-local-toolbox/update/latest.json`
@@ -28,6 +32,7 @@ const DEFAULT_PAGES_URLS = [
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 4000;
+const MIRROR_PROBE_TIMEOUT_MS = 2500;
 const NOTES_MAX_CHARS = 8000;
 const CACHE_FILE = 'update-cache.json';
 
@@ -222,6 +227,87 @@ function normalizeManifest(json, source, ctx) {
   };
 }
 
+/* ---------- WorkBuddy 托管镜像优先 ---------- */
+
+function isWorkbuddyHostUrl(url) {
+  if (typeof url !== 'string' || !url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname.toLowerCase() === WORKBUDDY_HOST;
+  } catch {
+    return false;
+  }
+}
+
+function workbuddyMirrorUrl(assetName) {
+  if (typeof assetName !== 'string' || !assetName) return '';
+  // 只接受纯文件名：避免把路径 / 查询串拼进镜像地址
+  if (/[\\/?#\s]/.test(assetName) || assetName === '.' || assetName === '..') return '';
+  return `${WORKBUDDY_DL_BASE}/${encodeURIComponent(assetName)}?sharecode=${WORKBUDDY_SHARECODE}`;
+}
+
+async function probeWorkbuddyMirror(url, opts = {}) {
+  const f = opts.fetchImpl || getDefaultFetch();
+  if (!f) return false;
+  const timeout = Number(opts.timeout) > 0 ? Number(opts.timeout) : MIRROR_PROBE_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    try { controller.abort(); } catch { /* ignore */ }
+  }, timeout);
+  try {
+    const res = await f(url, {
+      method: 'HEAD',
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': opts.userAgent || 'JP-Local-Toolbox',
+        'Cache-Control': 'no-cache'
+      }
+    });
+    if (!res || res.ok !== true) return false;
+    let len = 0;
+    try {
+      if (res.headers && typeof res.headers.get === 'function') len = Number(res.headers.get('content-length'));
+    } catch { len = 0; }
+    // 托管的文件可能还是旧版 / 被截断：大小对不上就不要优先
+    const expectSize = Number(opts.expectSize) || 0;
+    if (expectSize > 0 && Number.isFinite(len) && len > 0 && len !== expectSize) return false;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * GitHub Release 为默认来源时，asset.urls 只有 GitHub 直链。
+ * 若 WorkBuddy 托管站 dl/ 上存在同名且大小一致的安装包，则把它排到第一位；
+ * 探测失败（404 / 超时 / 大小不符）保持原链接，不影响检查更新结果。
+ */
+async function preferWorkbuddyMirror(result, ctx, netOpts = {}) {
+  if (!result || result.ok !== true || !result.hasUpdate || !result.asset) return result;
+  const asset = result.asset;
+  const urls = Array.isArray(asset.urls) ? asset.urls.slice() : [];
+  if (!urls.length || isWorkbuddyHostUrl(urls[0])) return result;
+  const mirror = workbuddyMirrorUrl(asset.name);
+  if (!mirror || !isTrustedUrl(mirror, ctx.allowLocal)) return result;
+  const timeout = Math.min(Number(netOpts.timeout) || DEFAULT_TIMEOUT_MS, MIRROR_PROBE_TIMEOUT_MS);
+  const live = await probeWorkbuddyMirror(mirror, {
+    fetchImpl: netOpts.fetchImpl,
+    userAgent: netOpts.userAgent,
+    timeout,
+    expectSize: asset.size
+  });
+  if (!live) return result;
+  return Object.assign({}, result, {
+    asset: Object.assign({}, asset, {
+      urls: [mirror].concat(urls.filter((u) => u !== mirror)),
+      downloadHost: 'workbuddy'
+    })
+  });
+}
+
 /* ---------- 缓存 ---------- */
 
 function cachePath(userDataDir) {
@@ -386,7 +472,8 @@ async function checkForUpdate(opts = {}) {
 
   for (const step of steps) {
     try {
-      const result = await step.run();
+      let result = await step.run();
+      result = await preferWorkbuddyMirror(result, ctx, { timeout: t, fetchImpl, userAgent });
       result.checkedAt = new Date().toISOString();
       if (userDataDir) writeCache(userDataDir, result);
       return result;
@@ -436,5 +523,9 @@ module.exports = {
   normalizeGithubRelease,
   normalizeManifest,
   manifestAssetKey,
+  isWorkbuddyHostUrl,
+  workbuddyMirrorUrl,
+  probeWorkbuddyMirror,
+  preferWorkbuddyMirror,
   CACHE_TTL_MS
 };

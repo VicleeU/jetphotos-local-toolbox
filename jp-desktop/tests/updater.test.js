@@ -190,25 +190,101 @@ test('normalizeManifest: mac / win 资产与 URL 过滤', () => {
   assert.equal(same.hasUpdate, false);
 });
 
-test('checkForUpdate: GitHub 成功，直接返回并写缓存', async () => {
+test('checkForUpdate: GitHub 成功，直接返回并写缓存（macOS 无托管镜像时保持 GitHub 链接）', async () => {
   const dir = tmpDir();
   const fetchImpl = makeMockFetch([
-    ['api.github.com', async () => jsonResponse(fakeGithubRelease())]
+    ['api.github.com', async () => jsonResponse(fakeGithubRelease())],
+    ['/dl/', async () => ({ ok: false, status: 404, text: async () => '' })]
   ]);
   const r = await updater.checkForUpdate({ force: true, currentVersion: '1.0.4', platform: 'darwin', arch: 'arm64', userDataDir: dir, fetchImpl });
   assert.equal(r.ok, true);
   assert.equal(r.source, 'github');
   assert.equal(r.hasUpdate, true);
-  assert.equal(fetchImpl.calls.length, 1);
+  // api.github.com + 一次托管镜像 HEAD 探测（404 -> 回退 GitHub）
+  assert.equal(fetchImpl.calls.length, 2);
+  assert.equal(fetchImpl.calls[1], updater.workbuddyMirrorUrl(MAC_ASSET));
+  assert.equal(r.asset.urls.length, 1);
+  assert.match(r.asset.urls[0], /^https:\/\/github\.com\//);
+  assert.equal(r.asset.downloadHost, undefined);
   // 非强制：24h 内命中缓存，不再发请求
   const r2 = await updater.checkForUpdate({ force: false, currentVersion: '1.0.4', platform: 'darwin', arch: 'arm64', userDataDir: dir, fetchImpl });
   assert.equal(r2.fromCache, true);
   assert.equal(r2.source, 'github');
-  assert.equal(fetchImpl.calls.length, 1);
+  assert.equal(fetchImpl.calls.length, 2);
   // getUpdateState 可读回
   const st = updater.getUpdateState({ currentVersion: '1.0.4', userDataDir: dir });
   assert.equal(st.hasUpdate, true);
   assert.equal(st.latest, '1.9.9');
+});
+
+test('workbuddyMirrorUrl / isWorkbuddyHostUrl', () => {
+  assert.equal(
+    updater.workbuddyMirrorUrl(WIN_ASSET),
+    `https://jetphotos-toolbox.app.workbuddy.host/dl/${WIN_ASSET}?sharecode=N4SUKPRBYB`
+  );
+  assert.equal(updater.workbuddyMirrorUrl(''), '');
+  assert.equal(updater.workbuddyMirrorUrl('../etc/passwd'), '');
+  assert.equal(updater.workbuddyMirrorUrl('a.exe?x=1'), '');
+  assert.equal(updater.workbuddyMirrorUrl('a b.exe'), '');
+  assert.equal(updater.isWorkbuddyHostUrl(`https://jetphotos-toolbox.app.workbuddy.host/dl/${WIN_ASSET}?sharecode=N4SUKPRBYB`), true);
+  assert.equal(updater.isWorkbuddyHostUrl(`http://jetphotos-toolbox.app.workbuddy.host/dl/${WIN_ASSET}`), false);
+  assert.equal(updater.isWorkbuddyHostUrl(`https://github.com/VicleeU/x/releases/download/v1/${WIN_ASSET}`), false);
+  assert.equal(updater.isWorkbuddyHostUrl('not a url'), false);
+});
+
+function headResponse(size) {
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: (k) => (String(k).toLowerCase() === 'content-length' ? String(size) : null) },
+    text: async () => ''
+  };
+}
+
+test('checkForUpdate: GitHub 来源也优先使用 WorkBuddy 托管镜像（Windows）', async () => {
+  const dir = tmpDir();
+  const mirror = updater.workbuddyMirrorUrl(WIN_ASSET);
+  const fetchImpl = makeMockFetch([
+    ['api.github.com', async () => jsonResponse(fakeGithubRelease())],
+    ['/dl/', async (url, init) => {
+      assert.equal(url, mirror);
+      assert.equal(init.method, 'HEAD');
+      return headResponse(456);
+    }]
+  ]);
+  const r = await updater.checkForUpdate({ force: true, currentVersion: '1.0.4', platform: 'win32', arch: 'x64', userDataDir: dir, fetchImpl });
+  assert.equal(r.source, 'github');
+  assert.equal(r.hasUpdate, true);
+  assert.equal(r.asset.downloadHost, 'workbuddy');
+  assert.deepEqual(r.asset.urls, [
+    mirror,
+    `https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.9.9/${WIN_ASSET}`
+  ]);
+  // 缓存里也保留镜像优先顺序
+  const st = updater.getUpdateState({ currentVersion: '1.0.4', userDataDir: dir });
+  assert.equal(st.asset.urls[0], mirror);
+});
+
+test('checkForUpdate: 托管镜像大小不符或超时 -> 回退 GitHub 链接', async () => {
+  const dir1 = tmpDir();
+  const fetchImpl1 = makeMockFetch([
+    ['api.github.com', async () => jsonResponse(fakeGithubRelease())],
+    ['/dl/', async () => headResponse(999)]
+  ]);
+  const r1 = await updater.checkForUpdate({ force: true, currentVersion: '1.0.4', platform: 'win32', arch: 'x64', userDataDir: dir1, fetchImpl: fetchImpl1 });
+  assert.equal(r1.asset.urls.length, 1);
+  assert.match(r1.asset.urls[0], /^https:\/\/github\.com\//);
+  assert.equal(r1.asset.downloadHost, undefined);
+
+  const dir2 = tmpDir();
+  const fetchImpl2 = makeMockFetch([
+    ['api.github.com', async () => jsonResponse(fakeGithubRelease())],
+    ['/dl/', async () => { throw new Error('net::ERR_CONNECTION_RESET'); }]
+  ]);
+  const r2 = await updater.checkForUpdate({ force: true, currentVersion: '1.0.4', platform: 'win32', arch: 'x64', userDataDir: dir2, fetchImpl: fetchImpl2 });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.asset.urls.length, 1);
+  assert.match(r2.asset.urls[0], /^https:\/\/github\.com\//);
 });
 
 test('checkForUpdate: GitHub 超时 -> 回退 WorkBuddy 清单', async () => {
