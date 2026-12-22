@@ -696,3 +696,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **2026-12-19 23:3x 检查更新下载优先 WorkBuddy 托管**：`jp-desktop/updater.js` 新增 `preferWorkbuddyMirror`/`probeWorkbuddyMirror`/`workbuddyMirrorUrl`，GitHub 线路拿到新版本后 HEAD 探测 `jetphotos-toolbox.app.workbuddy.host/dl/<asset>?sharecode=N4SUKPRBYB`（2.5s 超时 + content-length 与 asset.size 校验），成功则排到 `asset.urls[0]` 并标 `downloadHost='workbuddy'`，失败回退 GitHub；macOS DMG 未托管（404）自动回退；前端 `#stUpdDlBtn` 加 title 提示线路；单测 14/14、真实网络验证通过；mac 已重建安装，Win 1.1.2 包为改前产物需重打；未提交未发布。
 
 - **2026-12-20 00:05 发布 v1.1.2**：DMG 164,562,184 B SHA `11717c29…22cc`；Win Setup 208,654,616 B SHA `446c6914…d763`；download-site 提交 `b221a2c` 推送 main，GitHub Release v1.1.2 Latest（4 资产）；`update/latest.json`、落地页、README 升至 1.1.2；WorkBuddy 正主托管重发成功，`dl/` 换 1.1.2 exe；线上核验通过。
+
+- **2026-12-22 22:40 发布 v1.1.4**：DMG 259,333,723 B SHA `c4f14610…c5e5`；Win Setup 353,322,453 B SHA `34f51eca…d454`；提交 `5930072` + `5ec8118`（去掉 dl 托管镜像，337 MB 超上传上限 413）；`update/latest.json` 1.1.4 仅 GitHub 直链；WorkBuddy 正主重发成功（payload 3.2 MB，无 dl/）；GitHub Pages 与托管页均为 1.1.4。
