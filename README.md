@@ -4,7 +4,7 @@
 > Put the JetPhotos pre-submission review tools on your own machine — no more flaky network.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.2)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20x64-lightgrey.svg)](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.4)
 
 **非 JetPhotos 官方工具，与 JetPhotos 无任何关联。** 本项目仅供航空摄影投稿者在投稿前做本地自检，最终审核结果以 JetPhotos 官方为准。
 
@@ -13,7 +13,7 @@
 **图片试车台** 是一个面向航空摄影投稿者的 JetPhotos 投稿前本地自检工具。官方审图工具需要登录；本项目通过逐像素比对官方输出，反向对齐其口径，在本地用纯前端算法重算同类检查，并与官方输出做对照。同时，本软件定位为**面向自动化修图的可扩展框架平台**：采用模块化检测引擎、标准化数据契约与可插拔算法管线，通过工作流集成接口（如 Lightroom Classic 联动）将图像质检、缺陷定位与修复回写抽象为可复用的自动化处理链路，为后续自动化修图能力的扩展提供统一底座。
 
 - **下载页**：<https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **安装包**：[GitHub Release v1.1.2](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.2) — macOS 11+ / Apple Silicon（M 系列）DMG 约 157 MB；Windows 10 / 11（x64）安装版 Setup 约 199 MB（macOS / Windows 统一版本）
+- **安装包**：[GitHub Release v1.1.4](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.4) — macOS 11+ / Apple Silicon（M 系列）DMG 约 247 MB；Windows 10 / 11（x64）安装版 Setup 约 337 MB（macOS / Windows 统一版本，内置 SAM 2.1 模型）
 - **问题反馈**：[GitHub Issues](https://github.com/VicleeU/jetphotos-local-toolbox/issues)
 
 ### 安装 · macOS（Apple Silicon）
@@ -26,19 +26,19 @@
 xattr -dr com.apple.quarantine /Applications/图片试车台.app
 ```
 
-安装包：`jetphotos-local-toolbox-1.1.2-macOS-arm64.dmg`（157 MB）
-SHA-256：`11717c293d3a6f52382b4bac674198657505d00b17386aa74a457216d1c222cc`
+安装包：`jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg`（247 MB）
+SHA-256：`c4f14610c04e0f54c6d3da9073e9148371521f5db7f70ed0e71cfd812759c5e5`
 
 ### 安装 · Windows（10 / 11，x64）
 
-双击 `jetphotos-local-toolbox-1.1.2-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
+双击 `jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe` 按向导安装（可自定义安装目录），桌面与开始菜单会生成「图片试车台」快捷方式；可通过系统「应用和功能」正常卸载。
 
 若弹出 Windows 安全提示（SmartScreen），点「更多信息 → 仍要运行」。AI 找主体 / 除尘 / 注册号识别在本地 ONNX Runtime 运行（DirectML 优先，回退 CPU），首次识别稍慢属正常。
 
-安装包：`jetphotos-local-toolbox-1.1.2-Setup-win-x64.exe`（199 MB）
-SHA-256：`446c69147c1c759211a123decb224fcf81c1d73e78973131fd8ec2e6090ad763`
+安装包：`jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe`（337 MB）
+SHA-256：`34f51eca38ee7d95727b92cbd42f2134a08ddbaf1159a9acfd74bf2373d4d454`
 
-> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（199 MB），macOS DMG 保持 GitHub Release 直链。
+> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（337 MB），macOS DMG 保持 GitHub Release 直链。
 
 ### 功能
 
@@ -64,7 +64,7 @@ SHA-256：`446c69147c1c759211a123decb224fcf81c1d73e78973131fd8ec2e6090ad763`
 **JetPhotos Local Toolbox** (“图片试车台”) is a local, offline-first pre-submission review app for aviation photographers. It reimplements the checks offered by JetPhotos' online review tools on your own Mac and calibrates its output against the official output pixel by pixel. The application is also positioned as an extensible framework platform for automated retouching, providing a modular inspection engine, standardized data contracts, pluggable algorithm pipelines, and workflow integration interfaces (such as the Lightroom Classic bridge) as a unified foundation for future automated retouching capabilities.
 
 - **Site / download**: <https://vicleeu.github.io/jetphotos-local-toolbox/>
-- **Release**: [v1.1.2](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.2) — macOS 11+ on Apple Silicon (DMG, ~157 MB) and Windows 10 / 11 x64 (Setup EXE, ~199 MB).
+- **Release**: [v1.1.4](https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.4) — macOS 11+ on Apple Silicon (DMG, ~247 MB) and Windows 10 / 11 x64 (Setup EXE, ~337 MB).
 - **Stack**: a dependency-free single-file HTML/Canvas core, wrapped in an Electron shell with separate upload and stats windows, plus local AI vision for subject, dust and registration detection — Swift/CoreML on macOS, ONNX Runtime on Windows.
 - **License**: [AGPL-3.0-only](LICENSE).
 - **Disclaimer**: Not affiliated with, endorsed by, or sponsored by JetPhotos. Use at your own risk; the final decision always belongs to JetPhotos reviewers.
