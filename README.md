@@ -38,7 +38,7 @@ SHA-256：`c4f14610c04e0f54c6d3da9073e9148371521f5db7f70ed0e71cfd812759c5e5`
 安装包：`jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe`（337 MB）
 SHA-256：`34f51eca38ee7d95727b92cbd42f2134a08ddbaf1159a9acfd74bf2373d4d454`
 
-> GitHub Pages 的下载按钮指向 GitHub Release；WorkBuddy 托管页面（`*.workbuddy.host`）会把 Windows 安装版 Setup 的按钮改为指向随页面一起托管的 `dl/` 目录镜像（本地目录，已列入 `.gitignore`，不进仓库）。托管上传有体积上限，`dl/` 仅镜像 Setup（337 MB），macOS DMG 保持 GitHub Release 直链。
+> 下载按钮均指向 GitHub Release 直链。WorkBuddy 托管页早期曾把 Windows 安装版 Setup 镜像到随页面一起托管的 `dl/` 目录；1.1.4 起 Windows 安装包增至 337 MB，超过托管上传体积上限（413），因此 `dl/` 镜像停用，macOS / Windows 统一走 GitHub Release。
 
 ### 功能
 

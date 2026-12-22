@@ -750,21 +750,9 @@ html.dl-redirect .dl-overlay{
       });
     });
   });
-  // WorkBuddy 托管页：下载按钮改指随站点一起托管的安装包（自动续上当前分享码）；其余站点仍走 GitHub Release
-  if(/(^|\.)workbuddy\.host$/i.test(location.hostname)){
-    var sc = new URLSearchParams(location.search).get('sharecode');
-    var suffix = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
-    // 托管上传有体积上限，dl/ 只镜像 Windows 安装版 Setup（337 MB）；macOS DMG 保持 GitHub Release 直链
-    var mirrors = {
-      'win-setup': 'jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe'
-    };
-    document.querySelectorAll('a[data-dl]').forEach(function(a){
-      var name = mirrors[a.getAttribute('data-dl')];
-      if(!name) return;
-      a.setAttribute('href', 'dl/' + name + suffix);
-      a.setAttribute('download', name);
-    });
-  } else if(/(^|\.)github\.io$/i.test(location.hostname)){
+  // WorkBuddy 托管页：1.1.4 起 Windows 安装包 337 MB 超过托管上传上限（413），不再镜像 dl/，
+  // 与其余站点一样直接走 GitHub Release 直链；仅 GitHub Pages 为统计下载先跳回托管页中转。
+  if(/(^|\.)github\.io$/i.test(location.hostname)){
     // GitHub Pages 无法直接访问云服务（跨域），下载先跳回托管首页 ?dl=mac|win 记录一笔，再跳 GitHub Release
     document.querySelectorAll('a[data-dl]').forEach(function(a){
       var p = a.getAttribute('data-dl') === 'mac' ? 'mac' : 'win';

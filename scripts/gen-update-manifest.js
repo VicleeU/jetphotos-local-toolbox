@@ -62,6 +62,8 @@ function main() {
   const tag = 'v' + version;
   const sharecode = args.sharecode || SHARECODE;
   const wbBase = args['wb-win-base'] || WB_HOST_BASE;
+  // 安装包超过 WorkBuddy 托管上传上限（约 300 MB，413）时用 --no-wb-mirror：清单只列 GitHub Release 直链
+  const noWbMirror = args['no-wb-mirror'] === 'true' || args['no-wb-mirror'] === true;
 
   const macPath = pickFile([
     args.mac,
@@ -103,10 +105,9 @@ function main() {
         name: winName,
         size: fs.statSync(winPath).size,
         sha256: sha256(winPath),
-        urls: [
-          `${wbBase.replace(/\/$/, '')}/${winName}?sharecode=${encodeURIComponent(sharecode)}`,
-          `${ghBase}/${winName}`
-        ]
+        urls: (noWbMirror ? [] : [
+          `${wbBase.replace(/\/$/, '')}/${winName}?sharecode=${encodeURIComponent(sharecode)}`
+        ]).concat([`${ghBase}/${winName}`])
       }
     }
   };
