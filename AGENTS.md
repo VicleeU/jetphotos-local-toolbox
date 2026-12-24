@@ -1,10 +1,10 @@
 # AGENTS.md — 「图片试车台 / JetPhotos Local Toolbox」后续 Agent 交接说明
 
-> 交接核验时间：2026-12-22 22:40 GMT+8　｜　当前版本：**1.1.4**（macOS Apple Silicon / Windows x64，已全链路发布：GitHub Release v1.1.4 Latest / GitHub Pages / WorkBuddy 托管页）
+> 交接核验时间：2026-12-25 00:30 GMT+8　｜　当前版本：**1.1.5**（macOS Apple Silicon / Windows x64，已全链路发布：GitHub Release v1.1.5 Latest / GitHub Pages / WorkBuddy 托管页）
 > 语言：与用户使用简体中文交流。
 > 先读本文件即可接手；更细的历史流水账见 `HANDOVER.md`（按时间顺序追加在文末）和 `download-site/HANDOVER.md`。
 >
-> **最近一次实测（2026-12-22 16:2x，1.1.4 本地重建）**：`check.sh syntax / copy / stats / dust / ui` 全绿（`SMOKE_OK` + `LR_UI_SMOKE_OK`），`test:upload` 10/10（含 AP 自动填充脚本回归测试）、`test:startup` 12/12、`test:update` 14/14、`test:ai` 17/17；AP 真实登录页探针确认注册号填入 Auto-fill 行 `autofill_registration`、机场 `autofill_airport`、详情区 `registration` 留空；2026-12-22 22:40 已发布 v1.1.4（含 AP 自动填充位置修复），线上三处均 1.1.4。
+> **最近一次实测（2026-12-22 16:2x，1.1.4 本地重建）**：`check.sh syntax / copy / stats / dust / ui` 全绿（`SMOKE_OK` + `LR_UI_SMOKE_OK`），`test:upload` 10/10（含 AP 自动填充脚本回归测试）、`test:startup` 12/12、`test:update` 14/14、`test:ai` 17/17；AP 真实登录页探针确认注册号填入 Auto-fill 行 `autofill_registration`、机场 `autofill_airport`、详情区 `registration` 留空；2026-12-22 22:40 已发布 v1.1.4（含 AP 自动填充位置修复）；2026-12-25 00:30 已同步并重发 WorkBuddy 正主托管页至 v1.1.5（此前已发布 GitHub Release v1.1.5 与 GitHub Pages），线上三处均 1.1.5。
 
 ---
 
@@ -20,14 +20,14 @@
 | 发布仓库（独立 git） | `download-site/` → `git@github.com:VicleeU/jetphotos-local-toolbox.git`（HTTPS remote），分支 `main`，当前工作区干净（HEAD 以 `git log` 为准） |
 | GitHub Pages | `https://vicleeu.github.io/jetphotos-local-toolbox/`（直接由 `download-site/` 根目录生成） |
 | 主托管下载页 | `https://jetphotos-toolbox.app.workbuddy.host/?sharecode=N4SUKPRBYB` |
-| 线上 Release | `v1.1.4`（Latest），4 资产，见下 |
+| 线上 Release | `v1.1.5`（Latest），4 资产，见下 |
 | 自检入口 | `cd /Users/vic/Documents/图片试车台 && zsh check.sh`（语法 / 中转 / UI 冒烟 / 统计台 / 单测 / 副本） |
-| 已安装 mac 应用 | `/Applications/图片试车台.app`（本地 1.1.4 重建版，ad-hoc 签名，与 `dist/mac-arm64` 同源） |
+| 已安装 mac 应用 | `/Applications/图片试车台.app`（本地 1.1.5 重建版，ad-hoc 签名，与 `dist/mac-arm64` 同源） |
 
 **最重要的三个注意点**
 
 1. **主工程的 `.git` 不是发布源**：它没有 remote，历史停在旧提交，工作区有大量未提交改动（`git status` 会看到 60+ 项）。不要 `git reset/checkout/commit` 它来"清理"；真正对外发布和同步的是 `download-site/` 这个独立仓库。
-2. **别把应用 HTML 当下载页**：`download-site/index.html` 是 1.1.4 下载落地页，`download-site/local.html` 是跳转桩；`download-site/jetphotos-tools/index.html` 才是应用副本。历史上曾误覆盖过一次。
+2. **别把应用 HTML 当下载页**：`download-site/index.html` 是 1.1.5 下载落地页，`download-site/local.html` 是跳转桩；`download-site/jetphotos-tools/index.html` 才是应用副本。历史上曾误覆盖过一次。
 3. **防封红线文件不要动**（见第 3 节）；打包后要核对包内 `app.asar` 哈希。
 
 ---
@@ -35,22 +35,22 @@
 ## 1. 线上发布状态（已核验，可直接 curl 复查）
 
 - GitHub 仓库：`https://github.com/VicleeU/jetphotos-local-toolbox`（public，默认 `main`）
-- GitHub Release `v1.1.4`（Latest，非草稿/非预发布，发布于 2026-12-22T14:24:26Z）：
-  - `jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg` — **259,333,723 B（247 MB）**，SHA-256 `c4f14610c04e0f54c6d3da9073e9148371521f5db7f70ed0e71cfd812759c5e5`
-  - `jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg.sha256`
-  - `jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe` — **353,322,453 B（337 MB，内置 SAM 2.1 ONNX 模型）**，SHA-256 `34f51eca38ee7d95727b92cbd42f2134a08ddbaf1159a9acfd74bf2373d4d454`
-  - `jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe.sha256`
+- GitHub Release `v1.1.5`（Latest，非草稿/非预发布，发布于 2026-12-24T16:20:17Z）：
+  - `jetphotos-local-toolbox-1.1.5-macOS-arm64.dmg` — **259,358,426 B（247 MB）**，SHA-256 `a2405f31a7c185ff6071103891690df46c3a33dc2ad65a91d45ca22acf277483`
+  - `jetphotos-local-toolbox-1.1.5-macOS-arm64.dmg.sha256`
+  - `jetphotos-local-toolbox-1.1.5-Setup-win-x64.exe` — **353,338,080 B（337 MB，内置 SAM 2.1 ONNX 模型）**，SHA-256 `c3afa4d0fb3c74738e184213e88db4921c0fd98f1ac57c2769f3fb93193c5e63`
+  - `jetphotos-local-toolbox-1.1.5-Setup-win-x64.exe.sha256`
 - 本地同源产物：
-  - `jp-desktop/dist/jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg`（+ `.sha256`）
-  - `jp-desktop/dist/图片试车台-Setup-1.1.4-win-x64.exe`（+ `.blockmap` / `.sha256`）
-  - `release-win/图片试车台-Setup-1.1.4-win-x64.exe`（+ `.sha256`）
-  - **1.1.4 起不再做 WorkBuddy `dl/` 镜像**：Windows 安装包 337 MB 超过托管上传体积上限（只含站点文件约 3.2 MB 才可通过，带 337 MB exe 上传报 `413 Request Entity Too Large`，`SITES_UPLOAD_FAILED`）；`download-site/dl/` 已删除，`update/latest.json` 用 `--no-wb-mirror` 生成，mac / win 均只列 GitHub Release 直链。
-- 更新清单（两处均为 1.1.4，win 仅 GitHub 直链）：`download-site/update/latest.json`；生成器 `download-site/scripts/gen-update-manifest.js`（新增 `--no-wb-mirror`）
+  - `jp-desktop/dist/jetphotos-local-toolbox-1.1.5-macOS-arm64.dmg`（+ `.sha256`）
+  - `jp-desktop/dist/图片试车台-Setup-1.1.5-win-x64.exe`（+ `.blockmap` / `.sha256`）
+  - `release-win/图片试车台-Setup-1.1.5-win-x64.exe`（+ `.sha256`）
+  - **1.1.4 起不再做 WorkBuddy `dl/` 镜像**：Windows 安装包 337 MB 超过托管上传体积上限（只含站点文件约 3.2 MB 才可通过，带 337 MB exe 上传报 `413 Request Entity Too Large`，`SITES_UPLOAD_FAILED`）；`download-site/dl/` 已删除，`update/latest.json` 用 `--no-wb-mirror` 生成，mac / win 均只列 GitHub Release 直链（1.1.5 延续）。
+- 更新清单（两处均为 1.1.5，win 仅 GitHub 直链）：`download-site/update/latest.json`（SHA-256 `9e6d8ce20a67b0862b35…`）；生成器 `download-site/scripts/gen-update-manifest.js`（`--no-wb-mirror`）
   - GitHub Pages：`https://vicleeu.github.io/jetphotos-local-toolbox/update/latest.json`
   - WorkBuddy 托管：`https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=N4SUKPRBYB`
   - 客户端 `updater.js` 的 `preferWorkbuddyMirror` 保留：探测 `dl/<asset>` 返回 404 / 大小不符时自动回退 GitHub Release，不影响检查更新与下载。
-- 下载页顶部 NEW 横幅文案（1.1.4）：**「v1.1.4 更新：适配官网最新直方图与除尘图，视图无压缩」**（副文案「macOS / Windows · 内置 SAM 2.1 · 免费下载」，`download-site/index.html` `.launch`，aria-label 同步）。
-- 发布提交：`download-site` `5930072`（Release v1.1.4）+ `5ec8118`（去掉托管 dl 镜像，改 GitHub 直链）。
+- 下载页顶部 NEW 横幅文案（1.1.5）：**「v1.1.5 更新：修复 Win 端 LR 启动，AI 机身识别与 CLI 全面升级」**（副文案「macOS / Windows · 内置 SAM 2.1 · 免费下载」，aria-label 为「v1.1.5 更新：修复 Win 端 Lightroom 启动，AI 裁框 Pose 与核心筒防过切升级，前往查看下载」，`download-site/index.html` `.launch`）。
+- 发布提交：`download-site` `5c82641`（Release v1.1.5: fix Win Lightroom launch, upgrade AI subject/pose & CLI agents）；托管页同步重发由本机 2026-12-25 00:30 完成。
 - 托管页有两个 WorkBuddy app 绑定，**不要搞混**：
   - **正主**：`wbapp_hAGeg4DPtPANZrHqcXVZqr`，绑定目录 `/Users/vic/WorkBuddy/2026-12-15-19-01-22/download-site`（旧工作区，git 停在 v1.0.2 的有文件更新的克隆），域名 `jetphotos-toolbox.app.workbuddy.host`，分享码 `N4SUKPRBYB`。**用户对外分享的是这个链接。**
   - 旁支：`wbapp_bCjyhNN6vYVUIso9xzCyKa`，绑定 `/Users/vic/Documents/图片试车台/download-site`（当前工作区），是重发时多出来的另一域名；当前工作区直接 deploy 会更新旁支而非正主。
@@ -108,7 +108,7 @@
 
 ### 4.1 前端 `jetphotos-tools/index.html`
 - 单文件 IIFE，7 个工具：除尘、居中、地平线、直方图（亮度/RGB）、预检、上传、统计台联动等；两主题 `swiss`（瑞士航电，默认）与 `clear-daylight`（晴空琉璃）。
-- 版本号三处：`#brandVer`、`#stVer`、`var APP_VERSION` 回退值（目前均 `v1.1.4`）。
+- 版本号三处：`#brandVer`、`#stVer`、`var APP_VERSION` 回退值（目前均 `v1.1.5`）。
 - 工作图分辨率（1.1.4 起）：载入图片不再缩到长边 4200（`MAXSIDE` 已删），`S.origBase/S.W/S.H` 即原图像素，信息栏 / Center 面板 / 上传弹窗显示原图尺寸，1:1 查看与全分辨率除尘输出都是原图像素。大图峰值内存靠分条读写控制：`computeHist()` 按 `HIST_STRIP=256` 行、`dustApplyCanvas()` 按 `DUST_STRIP=512` 行 `getImageData/putImageData`（结果与整幅读取逐字节一致，已用 4000×2667 对比 raw 直方图 / 曝光诊断 / 两张 460×220 图 / 除尘输出哈希）。无磁盘路径（粘贴等）送注册号识别的 dataURL 仍按 `VISION_DATAURL_MAX=4200` 缩一份。实测 61MP（9504×6336）headless：载入 ~0.5s、全分辨率除尘 LUT ~0.5s、无异常。
 - 近期新增区域：
   - 直方图旧版对照：`#hLegacy`（`S.legacyHist`）、`legacyLumSeries/Render`、`legacyJhSeries/Render`；灯箱 `#lbLegacy`（`LBW.kind/legacy`、`lbOpen/lbCanvas/lbLegacyUI/lbToggleLegacy`）。
@@ -332,7 +332,7 @@ shasum -a 256 dist/win-unpacked/resources/jp-stats/jp-stats-engine.js   # 1b63cf
 5. **旧工作区托管壳**：`/Users/vic/WorkBuddy/2026-12-15-19-01-22/download-site` 的 git 停在旧提交 `b14f9f2`（tag v1.0.2），工作区里是手动同步的新站点文件；不要 `git pull/reset`，只用它做 `workbuddy_sites_deploy`。其 `README.md` 可能落后于主仓库（不作为站点服务内容）。
 6. **UI 冒烟时序**：`check.sh ui` 首次跑偶发 1 项时序失败，复跑通过；若稳定失败先看 `smoke.js`/`smoke-lr.js` 中等待逻辑，不要直接放宽断言掩盖回归。
 7. **中转服务**：`jp-img-check.app.workbuddy.host`（sharecode `EBQ2IOYQEW`）是云端沙箱，可能休眠/被回收；失效时 `check.sh relay` 会红，按 `HANDOVER.md` 第 6/7 节重发 `jp-relay/`。
-8. **版本发布状态**：当前 1.1.4 已全链路发布完成（`download-site` 提交 `5930072` + `5ec8118` / GitHub Release v1.1.4 Latest / GitHub Pages / WorkBuddy 托管页 / 下载页 NEW 横幅）；1.1.3（启动阻塞修复 + TOGAphotos / XZphotos 自动上传）与 1.1.4（chunk 6732 直方图与除尘对齐、全分辨率视图、SAM 2.1、AP 自动填充修复）合并发布，线上由 1.1.2 直升 1.1.4。**1.1.4 起 Windows 包 337 MB 超过托管上传上限（413），不再做 `dl/` 镜像，托管页与两处 `update/latest.json` 均直接指向 GitHub Release。** 下一次发布待用户指示。
+8. **版本发布状态**：当前 1.1.5 已全链路发布完成（`download-site` 提交 `5c82641` / GitHub Release v1.1.5 Latest / GitHub Pages / WorkBuddy 托管页已于 2026-12-25 00:30 同步重发 / 下载页 NEW 横幅）；1.1.5 内容：Windows 端「启动 Lightroom」7 级解析链路 + 手动选择记忆、AI 主体识别/居中精度升级（VLM 10×10 网格、裁框 `jp-pose` 融合、核心筒过切检测、SAM 防咬穿）、CLI Agent 跨平台可用化（超时 240s/600s、内置 Claude Code 配置）。**1.1.4 起 Windows 包 337 MB 超过托管上传上限（413），不做 `dl/` 镜像，托管页与两处 `update/latest.json` 均直接指向 GitHub Release。** 下一次发布待用户指示。
 9. **历史成功经验**：改 `index.html` 后必须同步四份应用副本并跑 `check.sh`；每次打包/安装后核对 `/Applications/图片试车台.app` 的 `CFBundleShortVersionString` 与 app.asar 内版本；发布后核对 `gh release view` 的 digest/size 与两处 `latest.json`；WorkBuddy 托管重发必须临时移出源码目录否则 413；本机没有 Chrome 时无头测试会自动用 Edge。
 10. **1.1.3（已随 1.1.4 发布）启动阻塞修复 + 新增 TOGAphotos / XZphotos 自动上传**：`main.js` 顶部新增 `startup-utils.js` 启动日志 / 单实例锁前移 / 15s 看门狗 / 命令行参数异步 stat（3s 超时）/ 先建窗口再入队；`build/installer.nsh` 增加 `customInit` + `customCheckAppRunning`（安装/卸载前 `taskkill /F /IM` 旧进程，残留则提示重启退出）。Win 安装包 `jp-desktop/dist/图片试车台-Setup-1.1.3-win-x64.exe`（353 MB，含未发布 AI 引擎改动）已归档 `release-win/`；（已随 1.1.4 发布，线上 1.1.4），Windows 实机未验证。快捷上传新增 TOGAphotos（togaphotos.com，邮箱密码旧版登录页 `/login?legacy=1`，上传页为 Vue + Element Plus，填注册号后自动点击站点「自动填充」）与 XZphotos（xzphotos.cn `/gallery/upload.php`，PHP 表单，注册号/地点为联想输入）；前端上传弹窗 5 站点卡片（3+2 栅格）。mac / win 1.1.3 均已重建（win 最终包 353,307,815 B，SHA-256 `3a7635f288b709e72271ea53856ba017c25d52c9ddeb189404983984832ad327`）。详见 `HANDOVER.md` 末节。
 11. **1.1.4（已发布）视图不再压缩：取消 4200 长边上限**：`setImage` 直接按原图尺寸建画布（删 `MAXSIDE`），信息栏 / 上传弹窗显示原图尺寸（6000×4000、8256×5504 等），1:1 查看为真实像素；`computeHist` 改 256 行分条、`buildDust` 全分辨率路径抽成 `dustApplyCanvas` 512 行分条（输出与旧实现逐字节一致）；无路径粘贴图送识别时 dataURL 仍限 4200。前端 SHA-256 `2fe05a9b06a4933f2b4f63a85aac91691ed2f619fe77403fcbd9fece7f7316bc`；mac 已重建安装 `/Applications/图片试车台.app`（1.1.4，旧版备份 `/tmp/图片试车台-1.1.3-backup.app`）；Win 安装包 `jp-desktop/dist/图片试车台-Setup-1.1.4-win-x64.exe` **353,320,837 B**，SHA-256 `53d8bacb0556ffbb9f83f82cd9cd97a79af535b2c2dbb0ecc58112324c1ad41c`（`.sha256` 同名，已归档 `release-win/`；`main.js` 实为 `55cd6f0c…`，与 1.1.3 包内一致）；**同日 16:2x 因 AP 自动填充位置修复重建同一版本 1.1.4：新 Win 安装包 353,320,955 B，SHA-256 `2d4b398d4982e84ecf6a5c716c4925434f98ab35995d4e8d6952b838ef941535`（取代上面的 `53d8bacb…`），新基线 `jp-upload/index.js` `9fb34961…`、`sites.js` `b920ba39…`，mac 同步重装（`app.asar` `f8d8ba84…`）**；已随 1.1.4 发布（线上 1.1.4），Windows 实机未验证。
@@ -349,7 +349,7 @@ grep -n 'v1\.1\.2' jetphotos-tools/index.html | head -3
 shasum -a 256 jetphotos-tools/index.html "jetphotos-tools/图片试车台.html" \
   download-site/jetphotos-tools/index.html "download-site/jetphotos-tools/图片试车台.html"
 # 线上状态
-gh release view v1.1.4 --repo VicleeU/jetphotos-local-toolbox --json tagName,isDraft,isPrerelease,assets --jq '{tagName,isDraft,isPrerelease,assets:[.assets[]|{name,size,digest}]}'
+gh release view v1.1.5 --repo VicleeU/jetphotos-local-toolbox --json tagName,isDraft,isPrerelease,assets --jq '{tagName,isDraft,isPrerelease,assets:[.assets[]|{name,size,digest}]}'
 curl -s -m 15 "https://vicleeu.github.io/jetphotos-local-toolbox/update/latest.json" | head -6
 curl -s -m 15 "https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=N4SUKPRBYB" | head -6
 curl -s -m 20 "https://jetphotos-toolbox.app.workbuddy.host/update/latest.json?sharecode=N4SUKPRBYB" | head -c 400

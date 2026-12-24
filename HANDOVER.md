@@ -698,3 +698,5 @@ scale + 工作尺寸 + 峰值 + 均值）。改算法后**必须清 `lumCache.ke
 - **2026-12-20 00:05 发布 v1.1.2**：DMG 164,562,184 B SHA `11717c29…22cc`；Win Setup 208,654,616 B SHA `446c6914…d763`；download-site 提交 `b221a2c` 推送 main，GitHub Release v1.1.2 Latest（4 资产）；`update/latest.json`、落地页、README 升至 1.1.2；WorkBuddy 正主托管重发成功，`dl/` 换 1.1.2 exe；线上核验通过。
 
 - **2026-12-22 22:40 发布 v1.1.4**：DMG 259,333,723 B SHA `c4f14610…c5e5`；Win Setup 353,322,453 B SHA `34f51eca…d454`；提交 `5930072` + `5ec8118`（去掉 dl 托管镜像，337 MB 超上传上限 413）；`update/latest.json` 1.1.4 仅 GitHub 直链；WorkBuddy 正主重发成功（payload 3.2 MB，无 dl/）；GitHub Pages 与托管页均为 1.1.4。
+
+- **2026-12-25 00:30 同步重发 WorkBuddy 托管页至 v1.1.5**：线上托管页由 1.1.4 更新为 1.1.5（GitHub Release v1.1.5 与 GitHub Pages 此前已发布）；同步 index/local/go/update/assets（无 dl），暂存非站点条目后 deploy 成功并搬回；线上 latest.json 1.1.5、首页 V1.1.5 与新横幅、release-notes-1.1.5.md 可访问；DMG 259,358,426 B SHA `a2405f31…7483`，Win 353,338,080 B SHA `c3afa4d0…5e63`。
