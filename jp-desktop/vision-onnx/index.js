@@ -61,9 +61,10 @@ async function getSession(filename, opts = {}) {
 }
 
 const { extractMeta } = require('./meta');
-const { detectFuselage } = require('./fuselage');
+const { detectFuselage, detectPoseOnBox } = require('./fuselage');
 const { detectDust } = require('./dust');
 const { detectRegistration } = require('./registration');
+const { segmentWithSam } = require('./sam21');
 
 module.exports = {
   setModelsDir,
@@ -72,6 +73,8 @@ module.exports = {
   getSession,
   extractMeta,
   detectFuselage: (input) => detectFuselage(input, { getSession }),
+  detectPoseOnBox: (input, box) => detectPoseOnBox(input, box, { getSession }),
   detectDust: (origInput, eqInput, sens) => detectDust(origInput, eqInput, sens, { getSession }),
-  detectRegistration: (input) => detectRegistration(input, { getSession, getModelPath })
+  detectRegistration: (input) => detectRegistration(input, { getSession, getModelPath }),
+  segmentWithSam: (imgInput, prompt) => segmentWithSam(imgInput, prompt, { getSession })
 };

@@ -446,7 +446,7 @@ test('model-input: builds 1024-wide orig/eq inputs and valid RGBA PNGs', () => {
   assert.strictEqual(small.origPng.readUInt32BE(16), 200);
 });
 
-test('model-input: 2026-12 fit box (1024×768, no upscale) + 8-bit CDF rounding', () => {
+test('model-input: 2026-12 fit box (1024×768, no upscale) + chunk 6732 CDF (subtract n[0])', () => {
   const mi = engine.modelInput;
   assert.deepStrictEqual(mi.fitSize(1920, 1080), { w: 1024, h: 576 });
   assert.deepStrictEqual(mi.fitSize(1600, 900), { w: 1024, h: 576 });
@@ -458,6 +458,9 @@ test('model-input: 2026-12 fit box (1024×768, no upscale) + 8-bit CDF rounding'
   const flat = { w: 2, h: 1, r: new Uint8Array([10, 10]), g: new Uint8Array([0, 255]), b: new Uint8Array([5, 6]) };
   const e = mi.equalize8(flat);
   assert.deepStrictEqual(Array.from(e.r), [255, 255]);
-  assert.deepStrictEqual(Array.from(e.g), [128, 255]);
+  assert.deepStrictEqual(Array.from(e.g), [0, 255]);
   assert.deepStrictEqual(Array.from(e.b), [128, 255]);
+  const allZero = { w: 2, h: 1, r: new Uint8Array([0, 0]), g: new Uint8Array([0, 0]), b: new Uint8Array([0, 0]) };
+  const ez = mi.equalize8(allZero);
+  assert.deepStrictEqual(Array.from(ez.r), [0, 0]);
 });

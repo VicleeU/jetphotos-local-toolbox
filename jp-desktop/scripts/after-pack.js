@@ -109,7 +109,9 @@ exports.default = async function afterPack(context) {
       path.join(appOutDir, 'resources', 'models-win', 'jp-dust-refiner-v14.onnx'),
       path.join(appOutDir, 'resources', 'models-win', 'ppocr_det.onnx'),
       path.join(appOutDir, 'resources', 'models-win', 'ppocr_rec_en.onnx'),
-      path.join(appOutDir, 'resources', 'models-win', 'ppocr_dict_en.txt')
+      path.join(appOutDir, 'resources', 'models-win', 'ppocr_dict_en.txt'),
+      path.join(appOutDir, 'resources', 'models-win', 'sam21_small_encoder.onnx'),
+      path.join(appOutDir, 'resources', 'models-win', 'sam21_small_decoder.onnx')
     ];
     for (const f of requiredFiles) {
       if (!fs.existsSync(f)) {

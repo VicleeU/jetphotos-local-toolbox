@@ -15,6 +15,7 @@ const serverMod = require('./server');
 const xmp = require('./xmp-patcher');
 const matcher = require('./photo-matcher');
 const installer = require('./plugin-installer');
+const launcher = require('./launcher');
 
 function createLrService(options) {
   const o = options || {};
@@ -312,7 +313,8 @@ function createLrService(options) {
     // sub-modules
     xmp: xmp,
     matcher: matcher,
-    installer: installer
+    installer: installer,
+    launcher: launcher
   };
 }
 
@@ -323,5 +325,6 @@ module.exports = {
   PROTOCOL_VERSION: serverMod.PROTOCOL_VERSION,
   xmp: xmp,
   matcher: matcher,
-  installer: installer
+  installer: installer,
+  launcher: launcher
 };

@@ -18,6 +18,7 @@ const modelInput = require('./model-input');
  * JetPhotos Q16 equalize used for detection / preview in the CLI).
  * Returns a new RGBA image with the same dimensions.
  */
+/* 官网最新 chunk 6732 直方图均衡：跳过纯黑档 n[0]，round(255*(acc-r0)/(n-r0))。 */
 function equalizeImage(img) {
   const { data, width: w, height: h } = segmenter.toRgba(img);
   const out = new Uint8ClampedArray(data.length);
@@ -27,8 +28,14 @@ function equalizeImage(img) {
     const H = new Uint32Array(256);
     for (let i = 0; i < n; i++) H[data[i * 4 + c]]++;
     const L = new Uint8ClampedArray(256);
-    let acc = 0;
-    for (let v = 0; v < 256; v++) { acc += H[v]; L[v] = Math.round(255 * acc / Math.max(1, n)); }
+    const r0 = H[0];
+    if (r0 === n || n <= 0) {
+      for (let v = 0; v < 256; v++) L[v] = v;
+    } else {
+      let acc = 0;
+      const denom = n - r0;
+      for (let v = 0; v < 256; v++) { acc += H[v]; L[v] = Math.round(255 * (acc - r0) / denom); }
+    }
     luts.push(L);
   }
   for (let i = 0; i < n; i++) {

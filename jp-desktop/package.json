@@ -1,7 +1,7 @@
 {
   "name": "jetphotos-local-toolbox",
   "productName": "图片试车台",
-  "version": "1.1.2",
+  "version": "1.1.5",
   "description": "JetPhotos 投稿前本地自检桌面工具箱（支持 Lightroom 导出联动）",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -20,8 +20,11 @@
     "build:dist": "bash scripts/build-dist.sh",
     "test:update": "node --test tests/updater.test.js",
     "test:dust": "node --test dust-engine/test/*.test.js geo-mapper/test/*.test.js lr-bridge/test/*.test.js",
+    "test:ai": "node --test ai-router/test/*.test.js training-collector/test/*.test.js agent-harness/test/*.test.js dust-engine/test/tiler.test.js",
     "sync:stats": "node scripts/sync-stats-engine.js",
-    "check:stats": "node scripts/sync-stats-engine.js --check"
+    "check:stats": "node scripts/sync-stats-engine.js --check",
+    "test:startup": "node --test tests/startup.test.js",
+    "test:upload": "node --test tests/upload-sites.test.js"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -54,13 +57,18 @@
       "main.js",
       "preload.js",
       "updater.js",
+      "startup-utils.js",
       "jp-stats/index.js",
       "jp-adblock/index.js",
       "jp-upload/index.js",
+      "jp-upload/sites.js",
       "jp-history/index.js",
       "dust-engine/**/*",
       "geo-mapper/**/*",
       "lr-bridge/**/*",
+      "ai-router/**/*",
+      "training-collector/**/*",
+      "agent-harness/**/*",
       "vision-onnx/**/*",
       "build/icon.png",
       "data/airports-icao.json",
@@ -69,7 +77,10 @@
       "!native",
       "!dust-engine/test",
       "!geo-mapper/test",
-      "!lr-bridge/test"
+      "!lr-bridge/test",
+      "!ai-router/test",
+      "!training-collector/test",
+      "!agent-harness/test"
     ],
     "asarUnpack": [
       "node_modules/onnxruntime-node/**",
@@ -107,6 +118,14 @@
         {
           "from": "native/jp-dust-refiner-v14.mlmodelc",
           "to": "jp-dust-refiner-v14.mlmodelc"
+        },
+        {
+          "from": "native/sam21_small_encoder.mlmodelc",
+          "to": "sam21_small_encoder.mlmodelc"
+        },
+        {
+          "from": "native/sam21_small_decoder.mlmodelc",
+          "to": "sam21_small_decoder.mlmodelc"
         },
         {
           "from": "../jp-lr-plugin/JPWorkbench.lrplugin",

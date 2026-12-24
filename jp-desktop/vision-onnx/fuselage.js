@@ -609,17 +609,185 @@ async function detectFuselage(input, { getSession }) {
       }
     }
 
-    return {
+    // Compact 1-bit packed masks (<=160px long edge) for cross-platform contour refinement & dust protection
+    const packBitMask = (srcW, srcH, isFg, maxEdge = 160) => {
+      const sc = Math.min(1, maxEdge / Math.max(srcW, srcH));
+      const dw = Math.max(16, Math.round(srcW * sc));
+      const dh = Math.max(16, Math.round(srcH * sc));
+      const bytes = Buffer.alloc(Math.ceil((dw * dh) / 8));
+      for (let y = 0; y < dh; y++) {
+        const sy = Math.min(srcH - 1, Math.max(0, Math.floor(((y + 0.5) * srcH) / dh)));
+        const row = y * dw;
+        for (let x = 0; x < dw; x++) {
+          const sx = Math.min(srcW - 1, Math.max(0, Math.floor(((x + 0.5) * srcW) / dw)));
+          if (isFg(sx, sy)) {
+            const i = row + x;
+            bytes[i >> 3] |= (1 << (7 - (i & 7)));
+          }
+        }
+      }
+      return { w: dw, h: dh, b64: bytes.toString('base64') };
+    };
+
+    let finalBox = {
+      x: Number(clamp(allXMin / WH, 0, 1).toFixed(5)),
+      y: Number(clamp(allYMin / HH, 0, 1).toFixed(5)),
+      w: Number(clamp((allXMax - allXMin + 1) / WH, 0, 1).toFixed(5)),
+      h: Number(clamp((allYMax - allYMin + 1) / HH, 0, 1).toFixed(5))
+    };
+    let fullMask = packBitMask(WH, HH, (x, y) => hiLab[y * WH + x] === hiBestCid, 480);
+    let samIou = null;
+
+    // STAGES 3-6: Pure-Local SAM 2.1 Hiera-Small Refinement (zero external AI)
+    try {
+      const { segmentWithSam } = require('./sam21');
+      const coarseFgAt = (nx, ny) => {
+        const cx = Math.max(0, Math.min(WH - 1, Math.floor(clamp(nx, 0, 1) * WH)));
+        const cy = Math.max(0, Math.min(HH - 1, Math.floor(clamp(ny, 0, 1) * HH)));
+        return hiLab[cy * WH + cx] === hiBestCid;
+      };
+      const isClearBg = (nx, ny, padNorm = 0.035) => {
+        const cx = Math.floor(clamp(nx, 0, 1) * WH);
+        const cy = Math.floor(clamp(ny, 0, 1) * HH);
+        const rx = Math.max(2, Math.floor(padNorm * WH));
+        const ry = Math.max(2, Math.floor(padNorm * HH));
+        const step = Math.max(1, Math.floor(Math.min(rx, ry) / 4));
+        for (let yy = Math.max(0, cy - ry); yy <= Math.min(HH - 1, cy + ry); yy += step) {
+          const rOff = yy * WH;
+          for (let xx = Math.max(0, cx - rx); xx <= Math.min(WH - 1, cx + rx); xx += step) {
+            if (hiLab[rOff + xx] === hiBestCid) return false;
+          }
+        }
+        return true;
+      };
+      const midY = (finalTop.y + finalBot.y) * 0.5;
+      const posPoints = [];
+      for (const f of [0.22, 0.38, 0.50, 0.62, 0.78]) {
+        const px = finalLeft.x + (finalRight.x - finalLeft.x) * f;
+        const py = clamp(midY, finalTop.y, finalBot.y);
+        if (coarseFgAt(px, py)) posPoints.push([px, py]);
+      }
+      if (posPoints.length < 2) {
+        for (const [px, py] of [
+          [finalBox.x + finalBox.w * 0.50, finalBox.y + finalBox.h * 0.50],
+          [finalBox.x + finalBox.w * 0.32, finalBox.y + finalBox.h * 0.52],
+          [finalBox.x + finalBox.w * 0.68, finalBox.y + finalBox.h * 0.52]
+        ]) {
+          if (coarseFgAt(px, py)) posPoints.push([px, py]);
+        }
+      }
+      const negPoints = [];
+      for (const [nx, ny] of [
+        [finalBox.x + finalBox.w * 0.05, finalBox.y + finalBox.h * 0.06],
+        [finalBox.x + finalBox.w * 0.95, finalBox.y + finalBox.h * 0.06],
+        [finalBox.x + finalBox.w * 0.05, finalBox.y + finalBox.h * 0.94],
+        [finalBox.x + finalBox.w * 0.95, finalBox.y + finalBox.h * 0.94],
+        [finalBox.x + finalBox.w * 0.50, finalBox.y + finalBox.h * 0.04],
+        [finalBox.x + finalBox.w * 0.50, finalBox.y + finalBox.h * 0.96]
+      ]) {
+        if (negPoints.length >= 4) break;
+        if (isClearBg(nx, ny, 0.035)) negPoints.push([nx, ny]);
+      }
+      if (posPoints.length && typeof input === 'string') {
+        const samRes = await segmentWithSam(input, { aircraftBox: finalBox, posPoints, negPoints }, { getSession });
+        if (samRes && samRes.ok && samRes.fullMask) {
+          // IoU gate vs coarse RMBG-1.4 mask
+          const sm = samRes.fullMask;
+          const sw = sm.w, sh = sm.h;
+          const sBytes = Buffer.from(sm.b64, 'base64');
+          let inter = 0, uni = 0;
+          let sMinX = sw, sMaxX = -1;
+          for (let y = 0; y < sh; y++) {
+            const cy = Math.min(HH - 1, Math.max(0, Math.floor((y * HH) / sh)));
+            const row = y * sw, cRow = cy * WH;
+            for (let x = 0; x < sw; x++) {
+              const i = row + x;
+              const sFg = ((sBytes[i >> 3] >> (7 - (i & 7))) & 1) === 1;
+              if (sFg) { if (x < sMinX) sMinX = x; if (x > sMaxX) sMaxX = x; }
+              const cx = Math.min(WH - 1, Math.max(0, Math.floor((x * WH) / sw)));
+              const aFg = hiLab[cRow + cx] === hiBestCid;
+              if (sFg && aFg) inter++;
+              if (sFg || aFg) uni++;
+            }
+          }
+          const iou = uni > 0 ? inter / uni : 0;
+          samIou = Number(iou.toFixed(4));
+          if (iou >= 0.35 && sMaxX >= sMinX) {
+            fullMask = samRes.fullMask;
+            if (samRes.aircraftBox) finalBox = samRes.aircraftBox;
+            engineName += '+sam2.1';
+            const samLeftX = (sMinX + 0.5) / sw;
+            const samRightX = (sMaxX + 0.5) / sw;
+            if (Math.abs(samLeftX - finalLeft.x) <= 0.045) finalLeft = { x: samLeftX, y: finalLeft.y };
+            if (Math.abs(samRightX - finalRight.x) <= 0.045) finalRight = { x: samRightX, y: finalRight.y };
+          }
+        }
+      }
+    } catch {
+      // Safe fallback to RMBG-1.4 coarse mask when SAM 2.1 models are absent/unavailable
+    }
+
+    const coreMask = packBitMask(W, H, (x, y) => lab[y * W + x] === bestCid, 480);
+
+    const out = {
       ok: true,
       engine: engineName,
       top: normPt(finalTop),
       bottom: normPt(finalBot),
       left: normPt(finalLeft),
-      right: normPt(finalRight)
+      right: normPt(finalRight),
+      aircraftBox: finalBox,
+      fullMask,
+      coreMask
+    };
+    if (samIou != null) out.samIou = samIou;
+    return out;
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+}
+
+async function detectPoseOnBox(input, box, { getSession }) {
+  try {
+    if (!box || !(box.w > 0.01) || !(box.h > 0.01)) {
+      return { ok: false, error: 'invalid_pose_box' };
+    }
+    const src = decodeInput(input);
+    const { data: normRgba, info } = await sharp(src)
+      .rotate()
+      .toFormat('png')
+      .toBuffer({ resolveWithObject: true });
+    const origW = info.width;
+    const origH = info.height;
+    if (origW < 16 || origH < 16) return { ok: false, error: 'image_too_small' };
+
+    const bx = clamp(Number(box.x) || 0, 0, 1);
+    const by = clamp(Number(box.y) || 0, 0, 1);
+    const bw = clamp(Number(box.w) || 0, 0, 1 - bx);
+    const bh = clamp(Number(box.h) || 0, 0, 1 - by);
+    const padX = Math.max(0.03, bw * 0.08);
+    const padY = Math.max(0.04, bh * 0.10);
+    const px0 = Math.round(clamp(bx - padX, 0, 1) * origW);
+    const px1 = Math.max(px0 + 16, Math.min(origW, Math.round(clamp(bx + bw + padX, 0, 1) * origW)));
+    const py0 = Math.round(clamp(by - padY, 0, 1) * origH);
+    const py1 = Math.max(py0 + 16, Math.min(origH, Math.round(clamp(by + bh + padY, 0, 1) * origH)));
+
+    const ml = await runPoseOnCrop(normRgba, origW, origH, px0, py0, px1, py1, getSession, 0.30);
+    if (!ml || ml.top.y >= ml.bot.y - 0.02 || ml.left.x >= ml.right.x - 0.04) {
+      return { ok: false, error: 'pose_low_conf' };
+    }
+    return {
+      ok: true,
+      engine: 'onnx-jp-pose-box',
+      conf: Number((ml.conf || 0).toFixed(4)),
+      top: normPt(ml.top),
+      bottom: normPt(ml.bot),
+      left: normPt(ml.left),
+      right: normPt(ml.right)
     };
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
   }
 }
 
-module.exports = { detectFuselage, runForegroundMask, runPoseOnCrop };
+module.exports = { detectFuselage, detectPoseOnBox, runForegroundMask, runPoseOnCrop };

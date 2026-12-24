@@ -364,10 +364,16 @@ function equalizeLuts(rgb, n) {
       H[v]++;
     }
     const L = new Uint8Array(256);
-    let acc = 0;
-    for (let v = 0; v < 256; v++) {
-      acc += H[v];
-      L[v] = Math.round(255 * acc / Math.max(1, n));
+    const r0 = H[0];
+    if (r0 === n || n <= 0) {
+      for (let v = 0; v < 256; v++) L[v] = v;
+    } else {
+      let acc = 0;
+      const denom = n - r0;
+      for (let v = 0; v < 256; v++) {
+        acc += H[v];
+        L[v] = Math.round(255 * (acc - r0) / denom);
+      }
     }
     luts.push(L);
   }

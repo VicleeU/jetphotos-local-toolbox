@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
     });
   },
   detectFuselage: (dataUrl) => ipcRenderer.invoke('jp:detect-fuselage', dataUrl),
+  clearSubjectCache: () => ipcRenderer.invoke('jp:clear-subject-cache'),
   detectDust: (origDataUrl, eqDataUrl, sens) => ipcRenderer.invoke('jp:detect-dust', origDataUrl, eqDataUrl, sens),
   detectRegistration: (filePath, dataUrl) => ipcRenderer.invoke('jp:detect-registration', filePath, dataUrl),
   lrDust: {
@@ -75,6 +76,7 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
     enhance: (payload) => ipcRenderer.invoke('jp:lr-enhance', payload),
     findPhoto: (payload) => ipcRenderer.invoke('jp:lr-find-photo', payload),
     launchLR: () => ipcRenderer.invoke('jp:lr-launch'),
+    browseLRExe: () => ipcRenderer.invoke('jp:lr-browse-exe'),
     onStatus: (cb) => {
       if (typeof cb !== 'function') return;
       ipcRenderer.removeAllListeners('jp:lr-status');
@@ -90,6 +92,24 @@ contextBridge.exposeInMainWorld('__jpDesktop', {
       ipcRenderer.removeAllListeners('jp:lr-event');
       ipcRenderer.on('jp:lr-event', (_event, payload) => cb(payload));
     }
+  },
+  aiEngine: {
+    getRegistry: () => ipcRenderer.invoke('jp:ai-registry'),
+    getConfig: () => ipcRenderer.invoke('jp:ai-get-config'),
+    setConfig: (patch) => ipcRenderer.invoke('jp:ai-set-config', patch),
+    applyPreset: (presetId) => ipcRenderer.invoke('jp:ai-apply-preset', presetId),
+    setProviderKey: (id, key) => ipcRenderer.invoke('jp:ai-set-provider-key', id, key),
+    deleteProviderKey: (id) => ipcRenderer.invoke('jp:ai-delete-provider-key', id),
+    clearAllSecrets: () => ipcRenderer.invoke('jp:ai-clear-all-secrets'),
+    detectCliAgents: () => ipcRenderer.invoke('jp:ai-detect-cli'),
+    browseCliExecutable: () => ipcRenderer.invoke('jp:ai-browse-cli'),
+    testProvider: (id) => ipcRenderer.invoke('jp:ai-test-provider', id),
+    listProviderModels: (id) => ipcRenderer.invoke('jp:ai-list-models', id),
+    estimateTiling: (meta, dustCfg) => ipcRenderer.invoke('jp:ai-estimate-tiling', meta, dustCfg),
+    getTrainingStats: () => ipcRenderer.invoke('jp:ai-training-stats'),
+    exportTrainingBundle: (legacyFeedback) => ipcRenderer.invoke('jp:ai-training-export', legacyFeedback),
+    clearTrainingData: (scope) => ipcRenderer.invoke('jp:ai-training-clear', scope),
+    openTrainingDir: () => ipcRenderer.invoke('jp:ai-training-open-dir')
   },
   onOpenFile: (cb) => {
     if (typeof cb !== 'function') return;

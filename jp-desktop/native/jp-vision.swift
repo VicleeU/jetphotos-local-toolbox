@@ -1335,34 +1335,390 @@ func runMetaMode(imagePath: String) -> Never {
     exit(0)
 }
 
-if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--meta" {
-    runMetaMode(imagePath: CommandLine.arguments[2])
+// ─────────────────────────────────────────────────────────────────────────────
+// SHARED: Fast Guided Filter (O(1)/px reusing boxBlurPass) + Sigmoid Probabilities
+// Smooths low-res 256x256 SAM logits against full-res RGB luminance so edges snap
+// crisply to the real aircraft silhouette with zero stair-stepping.
+// ─────────────────────────────────────────────────────────────────────────────
+func makeGuideGray(cgImage: CGImage, w: Int, h: Int) -> [Float] {
+    var rgba = [UInt8](repeating: 0, count: w * h * 4)
+    let cs = CGColorSpaceCreateDeviceRGB()
+    let binfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+    if let gctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: binfo) {
+        gctx.interpolationQuality = .high
+        gctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+    }
+    var gray = [Float](repeating: 0, count: w * h)
+    let inv255: Float = 1.0 / 255.0
+    for i in 0..<(w * h) {
+        let p = i * 4
+        gray[i] = (0.299 * Float(rgba[p]) + 0.587 * Float(rgba[p + 1]) + 0.114 * Float(rgba[p + 2])) * inv255
+    }
+    return gray
 }
 
-if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--reg" {
-    runRegMode(imagePath: CommandLine.arguments[2])
+func guidedFilterGray(guide I: [Float], src p: [Float], w: Int, h: Int, r: Int = 4, eps: Float = 0.004) -> [Float] {
+    let n = w * h
+    var tmp = [Float](repeating: 0, count: n)
+    var meanI = [Float](repeating: 0, count: n)
+    var meanP = [Float](repeating: 0, count: n)
+    boxBlurPass(I, &meanI, &tmp, w, h, r)
+    boxBlurPass(p, &meanP, &tmp, w, h, r)
+
+    var II = [Float](repeating: 0, count: n)
+    var IP = [Float](repeating: 0, count: n)
+    for i in 0..<n {
+        let iv = I[i]
+        II[i] = iv * iv
+        IP[i] = iv * p[i]
+    }
+    var corrI = [Float](repeating: 0, count: n)
+    var corrIP = [Float](repeating: 0, count: n)
+    boxBlurPass(II, &corrI, &tmp, w, h, r)
+    boxBlurPass(IP, &corrIP, &tmp, w, h, r)
+
+    var a = [Float](repeating: 0, count: n)
+    var b = [Float](repeating: 0, count: n)
+    for i in 0..<n {
+        let mI = meanI[i]
+        let mP = meanP[i]
+        let varI = max(0, corrI[i] - mI * mI)
+        let covIP = corrIP[i] - mI * mP
+        let ai = covIP / (varI + eps)
+        a[i] = ai
+        b[i] = mP - ai * mI
+    }
+    var meanA = [Float](repeating: 0, count: n)
+    var meanB = [Float](repeating: 0, count: n)
+    boxBlurPass(a, &meanA, &tmp, w, h, r)
+    boxBlurPass(b, &meanB, &tmp, w, h, r)
+
+    var out = [Float](repeating: 0, count: n)
+    for i in 0..<n {
+        let v = meanA[i] * I[i] + meanB[i]
+        out[i] = v < 0 ? 0 : (v > 1 ? 1 : v)
+    }
+    return out
 }
 
-if CommandLine.arguments.count >= 4 && CommandLine.arguments[1] == "--dust" {
-    let sensArg = CommandLine.arguments.count >= 5 ? CommandLine.arguments[4] : "mid"
-    runDustMode(origPath: CommandLine.arguments[2], eqPath: CommandLine.arguments[3], sens: sensArg)
+func sigmoidProbs(_ logits: [Float]) -> [Float] {
+    var out = [Float](repeating: 0, count: logits.count)
+    for i in 0..<logits.count {
+        let z = max(-20.0, min(20.0, logits[i]))
+        out[i] = 1.0 / (1.0 + exp(-z))
+    }
+    return out
 }
 
-guard CommandLine.arguments.count >= 2 else { fail("missing image path") }
-let imagePath = CommandLine.arguments[1]
-let url = URL(fileURLWithPath: imagePath)
-guard let ciOrig = CIImage(contentsOf: url) else { fail("cannot load image") }
+// ─────────────────────────────────────────────────────────────────────────────
+// SUBCOMMAND: --sam <imagePath> <promptJsonPath>
+// CoreML SAM 2.1 Hiera-Small Prompt-to-Mask (aircraftBox + pos/neg + coreBox/corePos/coreNeg -> 640px dual bitmasks)
+// ─────────────────────────────────────────────────────────────────────────────
+func runSamMode(imagePath: String, promptPath: String) -> Never {
+    let t0 = CFAbsoluteTimeGetCurrent()
+    let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+    let encURL = exeDir.appendingPathComponent("sam21_small_encoder.mlmodelc")
+    let decURL = exeDir.appendingPathComponent("sam21_small_decoder.mlmodelc")
+    guard FileManager.default.fileExists(atPath: encURL.path),
+          FileManager.default.fileExists(atPath: decURL.path) else {
+        fail("sam21_small models missing")
+    }
+    guard let pData = try? Data(contentsOf: URL(fileURLWithPath: promptPath)),
+          let pObj = (try? JSONSerialization.jsonObject(with: pData)) as? [String: Any] else {
+        fail("invalid sam prompt json")
+    }
+    guard let ciSrc = CIImage(contentsOf: URL(fileURLWithPath: imagePath)) else {
+        fail("cannot load image")
+    }
+    let origW = Double(ciSrc.extent.width)
+    let origH = Double(ciSrc.extent.height)
+    if origW < 16 || origH < 16 { fail("image too small") }
 
-let origW = Double(ciOrig.extent.width)
-let origH = Double(ciOrig.extent.height)
-if origW < 16 || origH < 16 { fail("image too small") }
+    let encCfg = MLModelConfiguration()
+    encCfg.computeUnits = .all
+    let decCfg = MLModelConfiguration()
+    decCfg.computeUnits = .cpuOnly
+    guard let encModel = try? MLModel(contentsOf: encURL, configuration: encCfg),
+          let decModel = try? MLModel(contentsOf: decURL, configuration: decCfg) else {
+        fail("cannot load sam21_small coreml")
+    }
 
-let ciCtx = CIContext()
-let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-let modelURL = exeDir.appendingPathComponent("jp-pose.mlmodelc")
+    // 1) Letterbox top-left into 1024x1024 RGB buffer (matching MobileSAM preprocessing)
+    let samSize = 1024
+    let scale = Double(samSize) / max(origW, origH)
+    let newW = max(1, min(samSize, Int((origW * scale).rounded())))
+    let newH = max(1, min(samSize, Int((origH * scale).rounded())))
 
-// Helper: run CoreML YOLO11s-Pose refiner on any crop [px0..px1, py0..py1]
-func runCoreML(cgOrig: CGImage, px0: Int, py0: Int, px1: Int, py1: Int, minConf: Float = 0.35) -> (Pt, Pt, Pt, Pt, Float)? {
+    let ctxSam = CIContext()
+    guard let cgOrig = ctxSam.createCGImage(ciSrc, from: ciSrc.extent) else {
+        fail("cannot render cgimage")
+    }
+    var rgba = [UInt8](repeating: 0, count: samSize * samSize * 4)
+    let cs = CGColorSpaceCreateDeviceRGB()
+    let binfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+    guard let gctx = CGContext(
+        data: &rgba, width: samSize, height: samSize,
+        bitsPerComponent: 8, bytesPerRow: samSize * 4,
+        space: cs, bitmapInfo: binfo
+    ) else { fail("cannot create cgcontext") }
+    gctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+    gctx.fill(CGRect(x: 0, y: 0, width: samSize, height: samSize))
+    gctx.interpolationQuality = .high
+    // CoreGraphics origin is bottom-left; draw image at top of canvas (y = samSize - newH)
+    gctx.draw(cgOrig, in: CGRect(x: 0, y: samSize - newH, width: newW, height: newH))
+
+    guard let imgArr = try? MLMultiArray(shape: [1, 3, samSize as NSNumber, samSize as NSNumber], dataType: .float32) else {
+        fail("cannot alloc image tensor")
+    }
+    let imgPtr = imgArr.dataPointer.assumingMemoryBound(to: Float.self)
+    let sC = imgArr.strides[1].intValue
+    let sY = imgArr.strides[2].intValue
+    let sX = imgArr.strides[3].intValue
+    let mean: (Float, Float, Float) = (123.675, 116.28, 103.53)
+    let stdInv: (Float, Float, Float) = (1.0 / 58.395, 1.0 / 57.12, 1.0 / 57.375)
+    for y in 0..<samSize {
+        let rowRGBA = y * samSize * 4
+        let rowOff = y * sY
+        for x in 0..<samSize {
+            let p = rowRGBA + x * 4
+            let off = rowOff + x * sX
+            imgPtr[off]          = (Float(rgba[p])     - mean.0) * stdInv.0
+            imgPtr[sC + off]     = (Float(rgba[p + 1]) - mean.1) * stdInv.1
+            imgPtr[2 * sC + off] = (Float(rgba[p + 2]) - mean.2) * stdInv.2
+        }
+    }
+
+    guard let encIn = try? MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(multiArray: imgArr)]),
+          let encOut = try? encModel.prediction(from: encIn),
+          let emb = encOut.featureValue(for: "image_embeddings")?.multiArrayValue,
+          let hr0 = encOut.featureValue(for: "high_res_feats_0")?.multiArrayValue,
+          let hr1 = encOut.featureValue(for: "high_res_feats_1")?.multiArrayValue else {
+        fail("sam2.1 encoder failed")
+    }
+    func toFloat32(_ src: MLMultiArray) -> MLMultiArray? {
+        if src.dataType == .float32 { return src }
+        guard let tmp = try? MLMultiArray(shape: src.shape, dataType: .float32) else { return nil }
+        let n = src.count
+        if src.dataType == .float16 {
+            let sPtr = src.dataPointer.assumingMemoryBound(to: Float16.self)
+            let dPtr = tmp.dataPointer.assumingMemoryBound(to: Float.self)
+            for i in 0..<n { dPtr[i] = Float(sPtr[i]) }
+        } else {
+            for i in 0..<n { tmp[i] = src[i] }
+        }
+        return tmp
+    }
+    guard let embF32 = toFloat32(emb),
+          let hr0F32 = toFloat32(hr0),
+          let hr1F32 = toFloat32(hr1) else {
+        fail("cannot cast sam2.1 features to f32")
+    }
+
+    // 2) Reusable Decoder pass (runs on cached embF32 + hr0F32 + hr1F32 -> 640px guided-filtered mask)
+    let outSc = min(1.0, 640.0 / max(origW, origH))
+    let dw = max(16, Int((origW * outSc).rounded()))
+    let dh = max(16, Int((origH * outSc).rounded()))
+    let guideGray = makeGuideGray(cgImage: cgOrig, w: dw, h: dh)
+
+    func keepComponentsAndEncode(_ rawBin: [UInt8], minRatio: Double? = nil) -> (mask: [UInt8], b64: String, box: (Double, Double, Double, Double))? {
+        var vis = [Int32](repeating: 0, count: dw * dh)
+        var stack = [Int]()
+        var compAreas = [Int32: Int]()
+        var bestCid: Int32 = 0, bestArea = 0, cid: Int32 = 0
+        for i0 in 0..<(dw * dh) {
+            if rawBin[i0] == 0 || vis[i0] != 0 { continue }
+            cid += 1
+            stack.removeAll(keepingCapacity: true)
+            stack.append(i0); vis[i0] = cid
+            var area = 0
+            while let q = stack.popLast() {
+                area += 1
+                let qx = q % dw, qy = q / dw
+                if qx > 0 && rawBin[q - 1] != 0 && vis[q - 1] == 0 { vis[q - 1] = cid; stack.append(q - 1) }
+                if qx < dw - 1 && rawBin[q + 1] != 0 && vis[q + 1] == 0 { vis[q + 1] = cid; stack.append(q + 1) }
+                if qy > 0 && rawBin[q - dw] != 0 && vis[q - dw] == 0 { vis[q - dw] = cid; stack.append(q - dw) }
+                if qy < dh - 1 && rawBin[q + dw] != 0 && vis[q + dw] == 0 { vis[q + dw] = cid; stack.append(q + dw) }
+            }
+            compAreas[cid] = area
+            if area > bestArea { bestArea = area; bestCid = cid }
+        }
+        if bestCid == 0 || bestArea < 20 { return nil }
+        let keepMin = minRatio != nil ? max(20, Int(Double(bestArea) * minRatio!)) : bestArea + 1
+        var keep = Set<Int32>([bestCid])
+        if minRatio != nil {
+            for (k, a) in compAreas where a >= keepMin { keep.insert(k) }
+        }
+        var clean = [UInt8](repeating: 0, count: dw * dh)
+        var bytes = [UInt8](repeating: 0, count: (dw * dh + 7) / 8)
+        var xMin = dw, xMax = -1, yMin = dh, yMax = -1
+        for y in 0..<dh {
+            let row = y * dw
+            for x in 0..<dw {
+                let idx = row + x
+                if keep.contains(vis[idx]) {
+                    clean[idx] = 1
+                    bytes[idx >> 3] |= UInt8(1 << (7 - (idx & 7)))
+                    if x < xMin { xMin = x }
+                    if x > xMax { xMax = x }
+                    if y < yMin { yMin = y }
+                    if y > yMax { yMax = y }
+                }
+            }
+        }
+        let bx0 = Double(xMin) / Double(dw)
+        let by0 = Double(yMin) / Double(dh)
+        let bw = Double(xMax - xMin + 1) / Double(dw)
+        let bh = Double(yMax - yMin + 1) / Double(dh)
+        return (clean, Data(bytes).base64EncodedString(), (bx0, by0, bw, bh))
+    }
+
+    func decodeOnce(box: [String: Any]?, posRaw: Any?, negRaw: Any?) -> (raw: [UInt8], score: Double)? {
+        // Pack EXACT unpadded prompt points [1, N, 2] / [1, N] (N in 1..20)
+        // — SAM 2.1 attention degrades sharply when fed -1 padding tokens!
+        let maxPts = 20
+        var cList = [Float]()
+        var lList = [Float]()
+        if let b = box,
+           let bx = (b["x"] as? NSNumber)?.doubleValue,
+           let by = (b["y"] as? NSNumber)?.doubleValue,
+           let bw = (b["w"] as? NSNumber)?.doubleValue,
+           let bh = (b["h"] as? NSNumber)?.doubleValue,
+           bw > 0.005, bh > 0.005 {
+            cList.append(Float(clamp(bx, 0, 1) * Double(newW)))
+            cList.append(Float(clamp(by, 0, 1) * Double(newH)))
+            lList.append(2)
+            cList.append(Float(clamp(bx + bw, 0, 1) * Double(newW)))
+            cList.append(Float(clamp(by + bh, 0, 1) * Double(newH)))
+            lList.append(3)
+        }
+        func pushPts(_ raw: Any?, _ label: Float) {
+            guard let arr = raw as? [Any] else { return }
+            for item in arr {
+                if lList.count >= maxPts { break }
+                var nx: Double? = nil, ny: Double? = nil
+                if let pair = item as? [Any], pair.count >= 2,
+                   let px = (pair[0] as? NSNumber)?.doubleValue,
+                   let py = (pair[1] as? NSNumber)?.doubleValue {
+                    nx = px; ny = py
+                } else if let dict = item as? [String: Any],
+                          let px = (dict["x"] as? NSNumber)?.doubleValue,
+                          let py = (dict["y"] as? NSNumber)?.doubleValue {
+                    nx = px; ny = py
+                }
+                guard let x = nx, let y = ny else { continue }
+                cList.append(Float(clamp(x, 0, 1) * Double(newW)))
+                cList.append(Float(clamp(y, 0, 1) * Double(newH)))
+                lList.append(label)
+            }
+        }
+        pushPts(posRaw, 1)
+        pushPts(negRaw, 0)
+        let nPts = lList.count
+        if nPts == 0 { return nil }
+
+        guard let coordsArr = try? MLMultiArray(shape: [1, nPts as NSNumber, 2], dataType: .float32),
+              let labelsArr = try? MLMultiArray(shape: [1, nPts as NSNumber], dataType: .float32) else {
+            return nil
+        }
+        let cPtr = coordsArr.dataPointer.assumingMemoryBound(to: Float.self)
+        let lPtr = labelsArr.dataPointer.assumingMemoryBound(to: Float.self)
+        for i in 0..<(nPts * 2) { cPtr[i] = cList[i] }
+        for i in 0..<nPts { lPtr[i] = lList[i] }
+
+        guard let decIn = try? MLDictionaryFeatureProvider(dictionary: [
+            "image_embeddings": MLFeatureValue(multiArray: embF32),
+            "high_res_feats_0": MLFeatureValue(multiArray: hr0F32),
+            "high_res_feats_1": MLFeatureValue(multiArray: hr1F32),
+            "point_coords": MLFeatureValue(multiArray: coordsArr),
+            "point_labels": MLFeatureValue(multiArray: labelsArr)
+        ]),
+              let decOut = try? decModel.prediction(from: decIn),
+              let masksArr = decOut.featureValue(for: "masks")?.multiArrayValue,
+              let iouArr = decOut.featureValue(for: "iou_predictions")?.multiArrayValue else {
+            return nil
+        }
+        let numMasks = masksArr.shape[1].intValue
+        let mH = masksArr.shape[2].intValue
+        let mW = masksArr.shape[3].intValue
+        var bestIdx = 0
+        var bestIou: Double = -1e9
+        for k in 0..<numMasks {
+            let v = iouArr[[0, k] as [NSNumber]].doubleValue
+            if v > bestIou { bestIou = v; bestIdx = k }
+        }
+        let mPtr = masksArr.dataPointer.assumingMemoryBound(to: Float.self)
+        let msC = masksArr.strides[1].intValue
+        let msY = masksArr.strides[2].intValue
+        let msX = masksArr.strides[3].intValue
+        let baseOff = bestIdx * msC
+        let validW = Double(mW) * Double(newW) / Double(samSize)
+        let validH = Double(mH) * Double(newH) / Double(samSize)
+
+        var logits = [Float](repeating: 0, count: dw * dh)
+        for y in 0..<dh {
+            let sy = clamp((Double(y) + 0.5) / Double(dh) * validH - 0.5, 0.0, Double(mH - 1))
+            let y0 = Int(floor(sy)), y1 = min(mH - 1, y0 + 1)
+            let fy = Float(sy - Double(y0))
+            let row = y * dw
+            for x in 0..<dw {
+                let sx = clamp((Double(x) + 0.5) / Double(dw) * validW - 0.5, 0.0, Double(mW - 1))
+                let x0 = Int(floor(sx)), x1 = min(mW - 1, x0 + 1)
+                let fx = Float(sx - Double(x0))
+                let v00 = mPtr[baseOff + y0 * msY + x0 * msX]
+                let v10 = mPtr[baseOff + y0 * msY + x1 * msX]
+                let v01 = mPtr[baseOff + y1 * msY + x0 * msX]
+                let v11 = mPtr[baseOff + y1 * msY + x1 * msX]
+                let top = v00 + (v10 - v00) * fx
+                let bot = v01 + (v11 - v01) * fx
+                logits[row + x] = top + (bot - top) * fy
+            }
+        }
+        // Keep continuous 0..1 sigmoid probabilities -> Fast Guided Filter snaps edges to real RGB silhouette
+        let rawProb = sigmoidProbs(logits)
+        let smoothProb = guidedFilterGray(guide: guideGray, src: rawProb, w: dw, h: dh, r: 4, eps: 0.004)
+        var rawBin = [UInt8](repeating: 0, count: dw * dh)
+        var fgCount = 0
+        for i in 0..<(dw * dh) {
+            if smoothProb[i] >= 0.5 { rawBin[i] = 1; fgCount += 1 }
+        }
+        if fgCount < 20 { return nil }
+        return (rawBin, min(1.0, max(0.0, bestIou)))
+    }
+
+    // Pass 1: Full aircraft mask (largest connected component strips stray specks)
+    guard let fullDec = decodeOnce(box: pObj["aircraftBox"] as? [String: Any], posRaw: pObj["posPoints"], negRaw: pObj["negPoints"]),
+          let fullPack = keepComponentsAndEncode(fullDec.raw, minRatio: nil) else {
+        fail("sam full decoder failed")
+    }
+
+    // Pass 2: Core fuselage barrel mask (reuses embF32, clipped strictly inside fullPack.mask)
+    // KEEP ALL SIGNIFICANT COMPONENTS (>=8% of largest): an engine/wing can split the fuselage
+    // into disconnected front + rear halves — dropping the rear half would chop off the tailcone!
+    var coreJsonFrag = ""
+    let hasCorePrompt = (pObj["coreBox"] as? [String: Any]) != nil ||
+                        ((pObj["corePosPoints"] as? [Any])?.isEmpty == false)
+    if hasCorePrompt,
+       let coreDec = decodeOnce(box: pObj["coreBox"] as? [String: Any], posRaw: pObj["corePosPoints"], negRaw: pObj["coreNegPoints"]) {
+        var intersected = [UInt8](repeating: 0, count: dw * dh)
+        for i in 0..<(dw * dh) {
+            if coreDec.raw[i] != 0 && fullPack.mask[i] != 0 { intersected[i] = 1 }
+        }
+        if let corePack = keepComponentsAndEncode(intersected, minRatio: 0.08) {
+            coreJsonFrag = String(format: ",\"coreScore\":%.4f,\"coreMask\":{\"w\":%d,\"h\":%d,\"b64\":\"%@\"}",
+                                  coreDec.score, dw, dh, corePack.b64)
+        }
+    }
+
+    let elapsedMs = Int(((CFAbsoluteTimeGetCurrent() - t0) * 1000.0).rounded())
+    print(String(format: "{\"ok\":true,\"engine\":\"coreml-sam2.1-small\",\"score\":%.4f,\"elapsedMs\":%d,\"aircraftBox\":{\"x\":%.5f,\"y\":%.5f,\"w\":%.5f,\"h\":%.5f},\"fullMask\":{\"w\":%d,\"h\":%d,\"b64\":\"%@\"}%@}",
+                 fullDec.score, elapsedMs, fullPack.box.0, fullPack.box.1, fullPack.box.2, fullPack.box.3, dw, dh, fullPack.b64, coreJsonFrag))
+    exit(0)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared CoreML YOLO11s-Pose (`jp-pose.mlmodelc`) helper on any crop [px0..px1, py0..py1]
+// ─────────────────────────────────────────────────────────────────────────────
+func runPoseModelOnCrop(cgOrig: CGImage, origW: Double, origH: Double, modelURL: URL, px0: Int, py0: Int, px1: Int, py1: Int, minConf: Float = 0.35) -> (Pt, Pt, Pt, Pt, Float)? {
     guard FileManager.default.fileExists(atPath: modelURL.path),
           let model = try? MLModel(contentsOf: modelURL) else {
         return nil
@@ -1432,6 +1788,86 @@ func runCoreML(cgOrig: CGImage, px0: Int, py0: Int, px1: Int, py1: Int, minConf:
     return (mapKp(0), mapKp(1), mapKp(2), mapKp(3), bestConf)
 }
 
+// SUBCOMMAND: --pose-box <imagePath> <x,y,w,h>
+// Box-cropped CoreML jp-pose refiner guided by external AI's locked aircraftBox
+func runPoseBoxMode(imagePath: String, boxStr: String) -> Never {
+    let parts = boxStr.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+    guard parts.count == 4 else { fail("invalid pose box") }
+    let bx = clamp(parts[0], 0.0, 1.0)
+    let by = clamp(parts[1], 0.0, 1.0)
+    let bw = clamp(parts[2], 0.0, 1.0 - bx)
+    let bh = clamp(parts[3], 0.0, 1.0 - by)
+    if bw <= 0.01 || bh <= 0.01 { fail("pose box too small") }
+
+    guard let ciOrig = CIImage(contentsOf: URL(fileURLWithPath: imagePath)) else { fail("cannot load image") }
+    let origW = Double(ciOrig.extent.width)
+    let origH = Double(ciOrig.extent.height)
+    if origW < 16 || origH < 16 { fail("image too small") }
+
+    let ciCtx = CIContext()
+    guard let cgOrig = ciCtx.createCGImage(ciOrig, from: ciOrig.extent) else { fail("cannot render image") }
+    let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+    let modelURL = exeDir.appendingPathComponent("jp-pose.mlmodelc")
+
+    let padX = max(0.03, bw * 0.08)
+    let padY = max(0.04, bh * 0.10)
+    let x0 = clamp(bx - padX, 0.0, 1.0)
+    let y0 = clamp(by - padY, 0.0, 1.0)
+    let x1 = clamp(bx + bw + padX, 0.0, 1.0)
+    let y1 = clamp(by + bh + padY, 0.0, 1.0)
+    let px0 = Int(round(x0 * origW))
+    let px1 = max(px0 + 16, min(Int(origW), Int(round(x1 * origW))))
+    let py0 = Int(round(y0 * origH))
+    let py1 = max(py0 + 16, min(Int(origH), Int(round(y1 * origH))))
+
+    guard let (t, b, l, r, conf) = runPoseModelOnCrop(cgOrig: cgOrig, origW: origW, origH: origH, modelURL: modelURL, px0: px0, py0: py0, px1: px1, py1: py1, minConf: 0.30),
+          t.y < b.y - 0.02, l.x < r.x - 0.04 else {
+        fail("pose_low_conf")
+    }
+    print(String(format: "{\"ok\":true,\"engine\":\"coreml-jp-pose-box\",\"conf\":%.4f,\"top\":%@,\"bottom\":%@,\"left\":%@,\"right\":%@}",
+                 conf, normJSON(t), normJSON(b), normJSON(l), normJSON(r)))
+    exit(0)
+}
+
+if CommandLine.arguments.count >= 4 && CommandLine.arguments[1] == "--pose-box" {
+    runPoseBoxMode(imagePath: CommandLine.arguments[2], boxStr: CommandLine.arguments[3])
+}
+
+if CommandLine.arguments.count >= 4 && CommandLine.arguments[1] == "--sam" {
+    runSamMode(imagePath: CommandLine.arguments[2], promptPath: CommandLine.arguments[3])
+}
+
+if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--meta" {
+    runMetaMode(imagePath: CommandLine.arguments[2])
+}
+
+if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--reg" {
+    runRegMode(imagePath: CommandLine.arguments[2])
+}
+
+if CommandLine.arguments.count >= 4 && CommandLine.arguments[1] == "--dust" {
+    let sensArg = CommandLine.arguments.count >= 5 ? CommandLine.arguments[4] : "mid"
+    runDustMode(origPath: CommandLine.arguments[2], eqPath: CommandLine.arguments[3], sens: sensArg)
+}
+
+guard CommandLine.arguments.count >= 2 else { fail("missing image path") }
+let imagePath = CommandLine.arguments[1]
+let url = URL(fileURLWithPath: imagePath)
+guard let ciOrig = CIImage(contentsOf: url) else { fail("cannot load image") }
+
+let origW = Double(ciOrig.extent.width)
+let origH = Double(ciOrig.extent.height)
+if origW < 16 || origH < 16 { fail("image too small") }
+
+let ciCtx = CIContext()
+let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+let modelURL = exeDir.appendingPathComponent("jp-pose.mlmodelc")
+
+// Helper: run CoreML YOLO11s-Pose refiner on any crop [px0..px1, py0..py1]
+func runCoreML(cgOrig: CGImage, px0: Int, py0: Int, px1: Int, py1: Int, minConf: Float = 0.35) -> (Pt, Pt, Pt, Pt, Float)? {
+    return runPoseModelOnCrop(cgOrig: cgOrig, origW: origW, origH: origH, modelURL: modelURL, px0: px0, py0: py0, px1: px1, py1: py1, minConf: minConf)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // STAGE 1: Apple Vision Foreground Instance Mask (Primary Contour & Baseline)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1440,14 +1876,43 @@ let handler = VNImageRequestHandler(ciImage: ciOrig, options: [:])
 try? handler.perform([req])
 
 // Fallback to direct CoreML only if high confidence when Apple Vision finds no foreground
-guard let obs = req.results?.first, !obs.allInstances.isEmpty,
-      let maskBuf = try? obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler) else {
+guard let obs = req.results?.first, !obs.allInstances.isEmpty else {
     if let cgOrig = ciCtx.createCGImage(ciOrig, from: ciOrig.extent),
        let (t, b, l, r, _) = runCoreML(cgOrig: cgOrig, px0: 0, py0: 0, px1: Int(origW), py1: Int(origH), minConf: 0.68) {
         print("{\"ok\":true,\"engine\":\"coreml-fallback\",\"top\":\(normJSON(t)),\"bottom\":\(normJSON(b)),\"left\":\(normJSON(l)),\"right\":\(normJSON(r))}")
         exit(0)
     }
     fail("no foreground subject")
+}
+// Pick the single dominant foreground instance (prevents merging separate nearby aircraft)
+var chosenInstances = obs.allInstances
+if obs.allInstances.count > 1 {
+    var bestInst: Int? = nil
+    var bestInstArea = -1
+    for inst in obs.allInstances {
+        if let buf = try? obs.generateScaledMaskForImage(forInstances: IndexSet(integer: inst), from: handler) {
+            CVPixelBufferLockBaseAddress(buf, .readOnly)
+            let bw = CVPixelBufferGetWidth(buf), bh = CVPixelBufferGetHeight(buf)
+            let bpr = CVPixelBufferGetBytesPerRow(buf)
+            var area = 0
+            if let base = CVPixelBufferGetBaseAddress(buf) {
+                let p = base.assumingMemoryBound(to: UInt8.self)
+                let step = max(1, min(bw, bh) / 120)
+                for y in stride(from: 0, to: bh, by: step) {
+                    let row = y * bpr
+                    for x in stride(from: 0, to: bw, by: step) {
+                        if p[row + x] > 127 { area += 1 }
+                    }
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(buf, .readOnly)
+            if area > bestInstArea { bestInstArea = area; bestInst = inst }
+        }
+    }
+    if let bi = bestInst { chosenInstances = IndexSet(integer: bi) }
+}
+guard let maskBuf = try? obs.generateScaledMaskForImage(forInstances: chosenInstances, from: handler) else {
+    fail("cannot generate foreground mask")
 }
 
 // 1A) High-res silhouette grid (up to 1000px) for sub-pixel L/R & contour snapping
@@ -1889,4 +2354,373 @@ if let cgOrig = ciCtx.createCGImage(ciOrig, from: ciOrig.extent),
     }
 }
 
-print("{\"ok\":true,\"engine\":\"\(engineName)\",\"top\":\(normJSON(finalTop)),\"bottom\":\(normJSON(finalBot)),\"left\":\(normJSON(finalLeft)),\"right\":\(normJSON(finalRight))}")
+// Compact 1-bit packed mask JSON (<=160px long edge) for cross-platform contour refinement & dust protection
+func packBitMaskJSON(srcW: Int, srcH: Int, isFg: (Int, Int) -> Bool, maxEdge: Int = 160) -> String {
+    let sc = min(1.0, Double(maxEdge) / Double(max(srcW, srcH)))
+    let dw = max(16, Int(round(Double(srcW) * sc)))
+    let dh = max(16, Int(round(Double(srcH) * sc)))
+    let total = dw * dh
+    var bytes = [UInt8](repeating: 0, count: (total + 7) / 8)
+    for y in 0..<dh {
+        let sy = min(srcH - 1, max(0, Int(((Double(y) + 0.5) * Double(srcH)) / Double(dh))))
+        let row = y * dw
+        for x in 0..<dw {
+            let sx = min(srcW - 1, max(0, Int(((Double(x) + 0.5) * Double(srcW)) / Double(dw))))
+            if isFg(sx, sy) {
+                let i = row + x
+                bytes[i >> 3] |= UInt8(1 << (7 - (i & 7)))
+            }
+        }
+    }
+    let b64 = Data(bytes).base64EncodedString()
+    return "{\"w\":\(dw),\"h\":\(dh),\"b64\":\"\(b64)\"}"
+}
+
+let boxX = clamp(Double(allXMin) / Double(WH), 0.0, 1.0)
+let boxY = clamp(Double(allYMin) / Double(HH), 0.0, 1.0)
+let boxW = clamp(Double(allXMax - allXMin + 1) / Double(WH), 0.0, 1.0 - boxX)
+let boxH = clamp(Double(allYMax - allYMin + 1) / Double(HH), 0.0, 1.0 - boxY)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STAGES 3-6: Pure-Local SAM 2.1 Hiera-Small Refinement (zero external AI)
+// Auto-generates safe positive points along jp-pose centerline & negative points
+// strictly in background inside aircraftBox -> 3x3 smoothed 640px mask -> IoU QC.
+// ─────────────────────────────────────────────────────────────────────────────
+var samRefinedMask: [UInt8]? = nil
+var samW = 0, samH = 0
+var samIouVsCoarse: Double? = nil
+
+func coarseFgAt(_ nx: Double, _ ny: Double) -> Bool {
+    let cx = max(0, min(WH - 1, Int(clamp(nx, 0, 1) * Double(WH))))
+    let cy = max(0, min(HH - 1, Int(clamp(ny, 0, 1) * Double(HH))))
+    return hiLab[cy * WH + cx] == hiBestCid
+}
+
+func isClearBackground(_ nx: Double, _ ny: Double, padNorm: Double = 0.04) -> Bool {
+    let cx = Int(clamp(nx, 0, 1) * Double(WH))
+    let cy = Int(clamp(ny, 0, 1) * Double(HH))
+    let rx = max(2, Int(padNorm * Double(WH)))
+    let ry = max(2, Int(padNorm * Double(HH)))
+    let x0 = max(0, cx - rx), x1 = min(WH - 1, cx + rx)
+    let y0 = max(0, cy - ry), y1 = min(HH - 1, cy + ry)
+    let step = max(1, min(rx, ry) / 4)
+    for yy in stride(from: y0, through: y1, by: step) {
+        let rOff = yy * WH
+        for xx in stride(from: x0, through: x1, by: step) {
+            if hiLab[rOff + xx] == hiBestCid { return false }
+        }
+    }
+    return true
+}
+
+func tryLocalSam21Refine() {
+    let encURL = exeDir.appendingPathComponent("sam21_small_encoder.mlmodelc")
+    let decURL = exeDir.appendingPathComponent("sam21_small_decoder.mlmodelc")
+    guard FileManager.default.fileExists(atPath: encURL.path),
+          FileManager.default.fileExists(atPath: decURL.path),
+          let cgOrig = ciCtx.createCGImage(ciOrig, from: ciOrig.extent) else { return }
+
+    // Stage 3: Auto-generate positive points along jp-pose fuselage centerline (verified inside coarseMask)
+    var posPts = [(Double, Double)]()
+    let midY = (finalTop.y + finalBot.y) * 0.5
+    let fracs: [Double] = [0.22, 0.38, 0.50, 0.62, 0.78]
+    for f in fracs {
+        let px = finalLeft.x + (finalRight.x - finalLeft.x) * f
+        let py = clamp(midY, finalTop.y, finalBot.y)
+        if coarseFgAt(px, py) { posPts.append((px, py)) }
+    }
+    if posPts.count < 2 {
+        // Fallback: sample centroid and offset points inside coarseMask
+        let fbCands: [(Double, Double)] = [
+            (boxX + boxW * 0.50, boxY + boxH * 0.50),
+            (boxX + boxW * 0.32, boxY + boxH * 0.52),
+            (boxX + boxW * 0.68, boxY + boxH * 0.52)
+        ]
+        for (px, py) in fbCands where coarseFgAt(px, py) {
+            posPts.append((px, py))
+        }
+    }
+    if posPts.isEmpty { return }
+
+    // Stage 3B: Auto-generate safe negative points inside aircraftBox corners/margins
+    var negPts = [(Double, Double)]()
+    let negCands: [(Double, Double)] = [
+        (boxX + boxW * 0.05, boxY + boxH * 0.06),
+        (boxX + boxW * 0.95, boxY + boxH * 0.06),
+        (boxX + boxW * 0.05, boxY + boxH * 0.94),
+        (boxX + boxW * 0.95, boxY + boxH * 0.94),
+        (boxX + boxW * 0.50, boxY + boxH * 0.04),
+        (boxX + boxW * 0.50, boxY + boxH * 0.96)
+    ]
+    for (nx, ny) in negCands {
+        if negPts.count >= 4 { break }
+        if isClearBackground(nx, ny, padNorm: 0.035) { negPts.append((nx, ny)) }
+    }
+
+    // Stage 4: Single Encoder + Single Decoder pass
+    let encCfg = MLModelConfiguration(); encCfg.computeUnits = .all
+    let decCfg = MLModelConfiguration(); decCfg.computeUnits = .cpuOnly
+    guard let encModel = try? MLModel(contentsOf: encURL, configuration: encCfg),
+          let decModel = try? MLModel(contentsOf: decURL, configuration: decCfg) else { return }
+
+    let samSize = 1024
+    let sc = Double(samSize) / max(origW, origH)
+    let nW = max(1, min(samSize, Int((origW * sc).rounded())))
+    let nH = max(1, min(samSize, Int((origH * sc).rounded())))
+    var rgba = [UInt8](repeating: 0, count: samSize * samSize * 4)
+    guard let gctx = CGContext(
+        data: &rgba, width: samSize, height: samSize,
+        bitsPerComponent: 8, bytesPerRow: samSize * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+    ) else { return }
+    gctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+    gctx.fill(CGRect(x: 0, y: 0, width: samSize, height: samSize))
+    gctx.interpolationQuality = .high
+    gctx.draw(cgOrig, in: CGRect(x: 0, y: samSize - nH, width: nW, height: nH))
+
+    guard let imgArr = try? MLMultiArray(shape: [1, 3, samSize as NSNumber, samSize as NSNumber], dataType: .float32) else { return }
+    let imgPtr = imgArr.dataPointer.assumingMemoryBound(to: Float.self)
+    let sC = imgArr.strides[1].intValue, sY = imgArr.strides[2].intValue, sX = imgArr.strides[3].intValue
+    for y in 0..<samSize {
+        let rRgba = y * samSize * 4, rOff = y * sY
+        for x in 0..<samSize {
+            let p = rRgba + x * 4, o = rOff + x * sX
+            imgPtr[o]          = (Float(rgba[p])     - 123.675) / 58.395
+            imgPtr[sC + o]     = (Float(rgba[p + 1]) - 116.28)  / 57.12
+            imgPtr[2 * sC + o] = (Float(rgba[p + 2]) - 103.53)  / 57.375
+        }
+    }
+    guard let encIn = try? MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(multiArray: imgArr)]),
+          let encOut = try? encModel.prediction(from: encIn),
+          let emb = encOut.featureValue(for: "image_embeddings")?.multiArrayValue,
+          let hr0 = encOut.featureValue(for: "high_res_feats_0")?.multiArrayValue,
+          let hr1 = encOut.featureValue(for: "high_res_feats_1")?.multiArrayValue else { return }
+
+    func toF32(_ src: MLMultiArray) -> MLMultiArray? {
+        if src.dataType == .float32 { return src }
+        guard let tmp = try? MLMultiArray(shape: src.shape, dataType: .float32) else { return nil }
+        let n = src.count
+        if src.dataType == .float16 {
+            let sp = src.dataPointer.assumingMemoryBound(to: Float16.self)
+            let dp = tmp.dataPointer.assumingMemoryBound(to: Float.self)
+            for i in 0..<n { dp[i] = Float(sp[i]) }
+        } else {
+            for i in 0..<n { tmp[i] = src[i] }
+        }
+        return tmp
+    }
+    guard let embF = toF32(emb), let hr0F = toF32(hr0), let hr1F = toF32(hr1) else { return }
+
+    // Exact unpadded prompt tensors [1, N, 2] / [1, N]
+    var cList = [Float](), lList = [Float]()
+    cList.append(Float(boxX * Double(nW))); cList.append(Float(boxY * Double(nH))); lList.append(2)
+    cList.append(Float((boxX + boxW) * Double(nW))); cList.append(Float((boxY + boxH) * Double(nH))); lList.append(3)
+    for (px, py) in posPts.prefix(6) {
+        cList.append(Float(px * Double(nW))); cList.append(Float(py * Double(nH))); lList.append(1)
+    }
+    for (nx, ny) in negPts.prefix(4) {
+        cList.append(Float(nx * Double(nW))); cList.append(Float(ny * Double(nH))); lList.append(0)
+    }
+    let nPts = lList.count
+    guard let cArr = try? MLMultiArray(shape: [1, nPts as NSNumber, 2], dataType: .float32),
+          let lArr = try? MLMultiArray(shape: [1, nPts as NSNumber], dataType: .float32) else { return }
+    let cp = cArr.dataPointer.assumingMemoryBound(to: Float.self)
+    let lp = lArr.dataPointer.assumingMemoryBound(to: Float.self)
+    for i in 0..<(nPts * 2) { cp[i] = cList[i] }
+    for i in 0..<nPts { lp[i] = lList[i] }
+
+    guard let decIn = try? MLDictionaryFeatureProvider(dictionary: [
+        "image_embeddings": MLFeatureValue(multiArray: embF),
+        "high_res_feats_0": MLFeatureValue(multiArray: hr0F),
+        "high_res_feats_1": MLFeatureValue(multiArray: hr1F),
+        "point_coords": MLFeatureValue(multiArray: cArr),
+        "point_labels": MLFeatureValue(multiArray: lArr)
+    ]),
+          let decOut = try? decModel.prediction(from: decIn),
+          let masksArr = decOut.featureValue(for: "masks")?.multiArrayValue,
+          let iouArr = decOut.featureValue(for: "iou_predictions")?.multiArrayValue else { return }
+
+    let numM = masksArr.shape[1].intValue, mH = masksArr.shape[2].intValue, mW = masksArr.shape[3].intValue
+    var bestIdx = 0, bestIou = -1e9
+    for k in 0..<numM {
+        let v = iouArr[[0, k] as [NSNumber]].doubleValue
+        if v > bestIou { bestIou = v; bestIdx = k }
+    }
+
+    // Stage 5: Resample onto 640px grid + 3x3 logit smoothing + largest component
+    let outSc = min(1.0, 640.0 / max(origW, origH))
+    let dw = max(16, Int((origW * outSc).rounded()))
+    let dh = max(16, Int((origH * outSc).rounded()))
+    let mPtr = masksArr.dataPointer.assumingMemoryBound(to: Float.self)
+    let msC = masksArr.strides[1].intValue, msY = masksArr.strides[2].intValue, msX = masksArr.strides[3].intValue
+    let baseOff = bestIdx * msC
+    let validW = Double(mW) * Double(nW) / Double(samSize)
+    let validH = Double(mH) * Double(nH) / Double(samSize)
+
+    var logits = [Float](repeating: 0, count: dw * dh)
+    for y in 0..<dh {
+        let sy = clamp((Double(y) + 0.5) / Double(dh) * validH - 0.5, 0.0, Double(mH - 1))
+        let y0 = Int(floor(sy)), y1 = min(mH - 1, y0 + 1)
+        let fy = Float(sy - Double(y0))
+        let row = y * dw
+        for x in 0..<dw {
+            let sx = clamp((Double(x) + 0.5) / Double(dw) * validW - 0.5, 0.0, Double(mW - 1))
+            let x0 = Int(floor(sx)), x1 = min(mW - 1, x0 + 1)
+            let fx = Float(sx - Double(x0))
+            let v00 = mPtr[baseOff + y0 * msY + x0 * msX], v10 = mPtr[baseOff + y0 * msY + x1 * msX]
+            let v01 = mPtr[baseOff + y1 * msY + x0 * msX], v11 = mPtr[baseOff + y1 * msY + x1 * msX]
+            logits[row + x] = (v00 + (v10 - v00) * fx) * (1 - fy) + (v01 + (v11 - v01) * fx) * fy
+        }
+    }
+    // Stage 5: Resample onto 640px grid -> continuous sigmoid prob -> Fast Guided Filter -> largest component
+    let rawProb = sigmoidProbs(logits)
+    let guideGray = makeGuideGray(cgImage: cgOrig, w: dw, h: dh)
+    let smoothProb = guidedFilterGray(guide: guideGray, src: rawProb, w: dw, h: dh, r: 4, eps: 0.004)
+
+    var rawBin = [UInt8](repeating: 0, count: dw * dh)
+    for i in 0..<(dw * dh) { if smoothProb[i] >= 0.5 { rawBin[i] = 1 } }
+
+    var vis = [Int32](repeating: 0, count: dw * dh)
+    var qStk = [Int]()
+    var bCid: Int32 = 0, bArea = 0, cId: Int32 = 0
+    for i0 in 0..<(dw * dh) {
+        if rawBin[i0] == 0 || vis[i0] != 0 { continue }
+        cId += 1; qStk.removeAll(keepingCapacity: true)
+        qStk.append(i0); vis[i0] = cId
+        var area = 0
+        while let q = qStk.popLast() {
+            area += 1
+            let qx = q % dw, qy = q / dw
+            if qx > 0 && rawBin[q - 1] != 0 && vis[q - 1] == 0 { vis[q - 1] = cId; qStk.append(q - 1) }
+            if qx < dw - 1 && rawBin[q + 1] != 0 && vis[q + 1] == 0 { vis[q + 1] = cId; qStk.append(q + 1) }
+            if qy > 0 && rawBin[q - dw] != 0 && vis[q - dw] == 0 { vis[q - dw] = cId; qStk.append(q - dw) }
+            if qy < dh - 1 && rawBin[q + dw] != 0 && vis[q + dw] == 0 { vis[q + dw] = cId; qStk.append(q + dw) }
+        }
+        if area > bArea { bArea = area; bCid = cId }
+    }
+    if bCid == 0 || bArea < 40 { return }
+
+    // IoU sanity gate vs Apple Vision coarseMask
+    var inter = 0, uni = 0
+    var clean = [UInt8](repeating: 0, count: dw * dh)
+    var sMinX = dw, sMaxX = -1, sMinY = dh, sMaxY = -1
+    for y in 0..<dh {
+        let cy = min(HH - 1, max(0, (y * HH) / dh))
+        let row = y * dw, cRow = cy * WH
+        for x in 0..<dw {
+            let i = row + x
+            let sFg = vis[i] == bCid
+            if sFg {
+                clean[i] = 1
+                if x < sMinX { sMinX = x }; if x > sMaxX { sMaxX = x }
+                if y < sMinY { sMinY = y }; if y > sMaxY { sMaxY = y }
+            }
+            let cx = min(WH - 1, max(0, (x * WH) / dw))
+            let aFg = hiLab[cRow + cx] == hiBestCid
+            if sFg && aFg { inter += 1 }
+            if sFg || aFg { uni += 1 }
+        }
+    }
+    let iou = uni > 0 ? Double(inter) / Double(uni) : 0.0
+    samIouVsCoarse = iou
+    if iou < 0.35 { return } // Safe fallback to Apple Vision coarseMask!
+
+    samRefinedMask = clean; samW = dw; samH = dh
+    engineName += "+sam2.1"
+
+    // Stage 6: Core 4-point sub-pixel 0.5-isocontour micro-refinement (jp-pose primary + narrow SAM snap)
+    let subLeftX: Double = {
+        var best = (Double(sMinX) + 0.5) / Double(dw)
+        for y in 0..<dh where clean[y * dw + sMinX] != 0 {
+            if sMinX > 0 {
+                let p0 = smoothProb[y * dw + sMinX - 1], p1 = smoothProb[y * dw + sMinX]
+                let denom = p1 - p0
+                if denom > 1e-4 {
+                    let frac = Double(clamp(Double((0.5 - p0) / denom), 0, 1))
+                    let cand = (Double(sMinX - 1) + 0.5 + frac) / Double(dw)
+                    if cand < best { best = cand }
+                }
+            }
+        }
+        return best
+    }()
+    let subRightX: Double = {
+        var best = (Double(sMaxX) + 0.5) / Double(dw)
+        for y in 0..<dh where clean[y * dw + sMaxX] != 0 {
+            if sMaxX < dw - 1 {
+                let p0 = smoothProb[y * dw + sMaxX], p1 = smoothProb[y * dw + sMaxX + 1]
+                let denom = p0 - p1
+                if denom > 1e-4 {
+                    let frac = Double(clamp(Double((p0 - 0.5) / denom), 0, 1))
+                    let cand = (Double(sMaxX) + 0.5 + frac) / Double(dw)
+                    if cand > best { best = cand }
+                }
+            }
+        }
+        return best
+    }()
+    if abs(subLeftX - finalLeft.x) <= 0.045 {
+        var ys = [Int]()
+        for y in 0..<dh where clean[y * dw + sMinX] != 0 { ys.append(y) }
+        let ly = ys.isEmpty ? finalLeft.y : (Double(ys[ys.count / 2]) + 0.5) / Double(dh)
+        finalLeft = Pt(x: subLeftX, y: ly)
+    }
+    if abs(subRightX - finalRight.x) <= 0.045 {
+        var ys = [Int]()
+        for y in 0..<dh where clean[y * dw + sMaxX] != 0 { ys.append(y) }
+        let ry = ys.isEmpty ? finalRight.y : (Double(ys[ys.count / 2]) + 0.5) / Double(dh)
+        finalRight = Pt(x: subRightX, y: ry)
+    }
+    // Narrow despiked top/bottom band snap around jp-pose x coordinates
+    let snapHalf = max(2, Int(0.015 * Double(dw)))
+    let txCol = max(0, min(dw - 1, Int(finalTop.x * Double(dw))))
+    var tYs = [Double]()
+    for x in max(0, txCol - snapHalf)...min(dw - 1, txCol + snapHalf) {
+        for y in 0..<dh where clean[y * dw + x] != 0 { tYs.append((Double(y) + 0.5) / Double(dh)); break }
+    }
+    if tYs.count >= 3 {
+        tYs.sort()
+        let medT = tYs[tYs.count / 2]
+        if abs(medT - finalTop.y) <= 0.025 { finalTop = Pt(x: finalTop.x, y: medT) }
+    }
+    let bxCol = max(0, min(dw - 1, Int(finalBot.x * Double(dw))))
+    var bYs = [Double]()
+    for x in max(0, bxCol - snapHalf)...min(dw - 1, bxCol + snapHalf) {
+        for y in stride(from: dh - 1, through: 0, by: -1) where clean[y * dw + x] != 0 { bYs.append((Double(y) + 0.5) / Double(dh)); break }
+    }
+    if bYs.count >= 3 {
+        bYs.sort()
+        let medB = bYs[bYs.count / 2]
+        if abs(medB - finalBot.y) <= 0.025 { finalBot = Pt(x: finalBot.x, y: medB) }
+    }
+}
+
+tryLocalSam21Refine()
+
+var finalBoxX = boxX, finalBoxY = boxY, finalBoxW = boxW, finalBoxH = boxH
+let fullMaskJSON: String
+if let sm = samRefinedMask, samW > 0, samH > 0 {
+    var sMinX = samW, sMaxX = -1, sMinY = samH, sMaxY = -1
+    for y in 0..<samH {
+        let r = y * samW
+        for x in 0..<samW where sm[r + x] != 0 {
+            if x < sMinX { sMinX = x }; if x > sMaxX { sMaxX = x }
+            if y < sMinY { sMinY = y }; if y > sMaxY { sMaxY = y }
+        }
+    }
+    if sMaxX >= sMinX {
+        finalBoxX = clamp(Double(sMinX) / Double(samW), 0, 1)
+        finalBoxY = clamp(Double(sMinY) / Double(samH), 0, 1)
+        finalBoxW = clamp(Double(sMaxX - sMinX + 1) / Double(samW), 0, 1 - finalBoxX)
+        finalBoxH = clamp(Double(sMaxY - sMinY + 1) / Double(samH), 0, 1 - finalBoxY)
+    }
+    fullMaskJSON = packBitMaskJSON(srcW: samW, srcH: samH, isFg: { x, y in sm[y * samW + x] != 0 }, maxEdge: 640)
+} else {
+    fullMaskJSON = packBitMaskJSON(srcW: WH, srcH: HH, isFg: { x, y in hiLab[y * WH + x] == hiBestCid }, maxEdge: 480)
+}
+let acBoxJSON = String(format: "{\"x\":%.5f,\"y\":%.5f,\"w\":%.5f,\"h\":%.5f}", finalBoxX, finalBoxY, finalBoxW, finalBoxH)
+let coreMaskJSON = packBitMaskJSON(srcW: W, srcH: H, isFg: { x, y in lab[y * W + x] == bestCid }, maxEdge: 480)
+let samMetaJSON = samIouVsCoarse != nil ? String(format: ",\"samIou\":%.4f", samIouVsCoarse!) : ""
+
+print("{\"ok\":true,\"engine\":\"\(engineName)\"\(samMetaJSON),\"top\":\(normJSON(finalTop)),\"bottom\":\(normJSON(finalBot)),\"left\":\(normJSON(finalLeft)),\"right\":\(normJSON(finalRight)),\"aircraftBox\":\(acBoxJSON),\"fullMask\":\(fullMaskJSON),\"coreMask\":\(coreMaskJSON)}")

@@ -1,21 +1,15 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeImage, safeStorage } = require('electron');
 const { execFile } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const jpStats = require('./jp-stats');
-const jpUpload = require('./jp-upload');
-const jpHistory = require('./jp-history');
-const jpUpdater = require('./updater');
-const lrBridge = require('./lr-bridge');
-const dustEngine = require('./dust-engine');
-const geoMapper = require('./geo-mapper');
+const startupUtils = require('./startup-utils');
 
 const APP_NAME = '图片试车台';
-const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jpe', '.png', '.webp', '.gif', '.bmp']);
+const IMAGE_EXTS = startupUtils.IMAGE_EXTS;
 const MIME_MAP = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -26,6 +20,52 @@ const MIME_MAP = {
   '.bmp': 'image/bmp'
 };
 
+/* ---------- 启动日志（最早落盘：先于重模块 require；任何失败都不影响启动） ---------- */
+let bootLog = () => {};
+try {
+  bootLog = startupUtils.createBootLogger(path.join(app.getPath('userData'), 'logs', 'main.log'));
+} catch {}
+bootLog(`boot v${app.getVersion()} packaged=${app.isPackaged} platform=${process.platform} pid=${process.pid} argv=${JSON.stringify(process.argv)} cwd=${process.cwd()}`);
+
+process.on('uncaughtException', (err) => {
+  bootLog(`uncaughtException: ${err && err.stack ? err.stack : err}`);
+});
+process.on('unhandledRejection', (reason) => {
+  bootLog(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`);
+});
+
+/* ---------- 单实例锁前移：在重模块 require 之前拿到锁，避免多开与重复初始化 ---------- */
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  bootLog('second-instance -> quit');
+  app.quit();
+  // 兜底：极端情况下 app.quit() 未及时退出时强制结束本实例
+  setTimeout(() => { try { app.exit(0); } catch { try { process.exit(0); } catch {} } }, 1500);
+  return;
+}
+bootLog('single-instance-lock ok');
+
+/* ---------- 启动看门狗：15s 未 ready 则记日志并退出，杜绝进程永久僵死 ---------- */
+let appReadyHandled = false;
+const bootWatchdog = setTimeout(() => {
+  if (appReadyHandled) return;
+  bootLog('watchdog: not ready after 15000ms -> exit(1)');
+  try { app.exit(1); } catch { try { process.exit(1); } catch {} }
+}, 15000);
+
+/* ---------- 重模块 require（拿到单实例锁之后再加载） ---------- */
+const jpStats = require('./jp-stats');
+const jpUpload = require('./jp-upload');
+const jpHistory = require('./jp-history');
+const jpUpdater = require('./updater');
+const lrBridge = require('./lr-bridge');
+const dustEngine = require('./dust-engine');
+const dustTiler = require('./dust-engine/tiler');
+const geoMapper = require('./geo-mapper');
+const { createAiRouter } = require('./ai-router/router');
+const trainingCollector = require('./training-collector');
+const agentHarness = require('./agent-harness');
+
 let mainWindow = null;
 let rendererReady = false;
 let pendingOpenAbout = false;
@@ -35,6 +75,324 @@ let currentIndex = -1;
 
 /* ---------- Lightroom 自动除尘联动状态 ---------- */
 let lrService = null;
+let aiRouter = null;
+let trainingStore = null;
+
+function ensureAiServices() {
+  if (!trainingStore) {
+    trainingStore = trainingCollector.createTrainingStore({ userDataDir: app.getPath('userData') });
+  }
+  if (!aiRouter) {
+    aiRouter = createAiRouter({
+      userDataDir: app.getPath('userData'),
+      safeStorage,
+      onExternalResult: ({ task, provider, result, meta }) => {
+        if (!trainingStore || !result || !result.ok) return;
+        const safeTask = (task === 'dust' || task === 'subject' || task === 'segment' || task === 'horizon') ? task : 'dust';
+        trainingStore.appendSample({
+          task: safeTask,
+          origin: 'ai_external',
+          splitKey: meta && meta.splitKey,
+          sourceModel: provider,
+          pipeline: meta && meta.pipeline,
+          media: meta && meta.media,
+          label: result.json || { rawText: String(result.text || '').slice(0, 400) }
+        });
+      }
+    });
+  }
+  return { aiRouter, trainingStore, subjectService: ensureSubjectService() };
+}
+
+let subjectService = null;
+function parseDataUrlBytes(dataUrl) {
+  const m = typeof dataUrl === 'string' && /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(dataUrl);
+  if (!m) return null;
+  return { mime: m[1], buffer: Buffer.from(m[2], 'base64') };
+}
+
+async function runLocalFuselageBinary(buffer) {
+  const bin = getVisionBinPath();
+  if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
+  const tmpFile = path.join(os.tmpdir(), 'jp-vis-' + crypto.randomBytes(6).toString('hex') + '.jpg');
+  try {
+    await fs.promises.writeFile(tmpFile, buffer);
+    const stdout = await new Promise((resolve, reject) => {
+      execFile(bin, [tmpFile], { timeout: 30000, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+        if (err && !out) reject(err);
+        else resolve(String(out || '').trim());
+      });
+    });
+    const idx = stdout.indexOf('{');
+    if (idx < 0) throw new Error('no json object');
+    return JSON.parse(stdout.slice(idx));
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    fs.promises.unlink(tmpFile).catch(() => {});
+  }
+}
+
+async function runLocalFuselage(inp) {
+  if (inp.dataUrl) {
+    if (useOnnxVision()) return getOnnxVision().detectFuselage(inp.dataUrl);
+    const parsed = parseDataUrlBytes(inp.dataUrl);
+    if (!parsed) return { ok: false, error: 'invalid image data' };
+    return runLocalFuselageBinary(parsed.buffer);
+  }
+  const pngBuf = inp.pngBuffer || (inp.orig ? dustTiler.encodeRgbaPng(inp.orig.data, inp.orig.width, inp.orig.height) : null);
+  if (!pngBuf) return { ok: false, error: 'missing image data' };
+  if (useOnnxVision()) return getOnnxVision().detectFuselage(`data:image/png;base64,${pngBuf.toString('base64')}`);
+  return runLocalFuselageBinary(pngBuf);
+}
+
+async function runSamLocalBinary(buffer, promptObj) {
+  const bin = getVisionBinPath();
+  if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
+  const tok = crypto.randomBytes(6).toString('hex');
+  const tmpImg = path.join(os.tmpdir(), 'jp-sam-' + tok + '.jpg');
+  const tmpPrompt = path.join(os.tmpdir(), 'jp-sam-' + tok + '.json');
+  try {
+    await fs.promises.writeFile(tmpImg, buffer);
+    await fs.promises.writeFile(tmpPrompt, JSON.stringify(promptObj || {}));
+    return await new Promise((resolve) => {
+      execFile(bin, ['--sam', tmpImg, tmpPrompt], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+        if (err && !stdout) return resolve({ ok: false, error: err.message });
+        try {
+          const raw = String(stdout || '').trim();
+          const idx = raw.indexOf('{');
+          if (idx < 0) throw new Error('no json object');
+          resolve(JSON.parse(raw.slice(idx)));
+        } catch (e) { resolve({ ok: false, error: 'bad sam json: ' + e.message }); }
+      });
+    });
+  } finally {
+    fs.promises.unlink(tmpImg).catch(() => {});
+    fs.promises.unlink(tmpPrompt).catch(() => {});
+  }
+}
+
+async function runSamLocal(inp, promptRes) {
+  if (!promptRes || !promptRes.ok) return { ok: false, error: 'missing sam prompt' };
+  let pngBuf = inp.pngBuffer || null;
+  if (!pngBuf && inp.dataUrl) {
+    const parsed = parseDataUrlBytes(inp.dataUrl);
+    if (parsed) pngBuf = parsed.buffer;
+  }
+  if (!pngBuf && inp.orig) {
+    pngBuf = dustTiler.encodeRgbaPng(inp.orig.data, inp.orig.width, inp.orig.height);
+  }
+  if (!pngBuf) return { ok: false, error: 'missing image data' };
+  const promptObj = {
+    aircraftBox: promptRes.aircraftBox || null,
+    posPoints: Array.isArray(promptRes.posPoints) ? promptRes.posPoints : [],
+    negPoints: Array.isArray(promptRes.negPoints) ? promptRes.negPoints : [],
+    coreBox: promptRes.coreBox || null,
+    corePosPoints: Array.isArray(promptRes.corePosPoints) ? promptRes.corePosPoints : [],
+    coreNegPoints: Array.isArray(promptRes.coreNegPoints) ? promptRes.coreNegPoints : []
+  };
+  if (useOnnxVision()) {
+    return getOnnxVision().segmentWithSam(pngBuf, promptObj);
+  }
+  return runSamLocalBinary(pngBuf, promptObj);
+}
+
+async function runPoseOnBoxBinary(buffer, box) {
+  const bin = getVisionBinPath();
+  if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
+  const tok = crypto.randomBytes(6).toString('hex');
+  const tmpImg = path.join(os.tmpdir(), 'jp-posebox-' + tok + '.jpg');
+  const boxArg = [box.x, box.y, box.w, box.h].map((v) => Number(v || 0).toFixed(5)).join(',');
+  try {
+    await fs.promises.writeFile(tmpImg, buffer);
+    return await new Promise((resolve) => {
+      execFile(bin, ['--pose-box', tmpImg, boxArg], { timeout: 15000, maxBuffer: 1024 * 1024 }, (err, stdout) => {
+        if (err && !stdout) return resolve({ ok: false, error: err.message });
+        try {
+          const raw = String(stdout || '').trim();
+          const idx = raw.indexOf('{');
+          if (idx < 0) throw new Error('no json object');
+          resolve(JSON.parse(raw.slice(idx)));
+        } catch (e) { resolve({ ok: false, error: 'bad pose json: ' + e.message }); }
+      });
+    });
+  } finally {
+    fs.promises.unlink(tmpImg).catch(() => {});
+  }
+}
+
+async function runPoseOnBoxLocal(inp, box) {
+  if (!box || !(box.w > 0.01) || !(box.h > 0.01)) return null;
+  let pngBuf = inp.pngBuffer || null;
+  if (!pngBuf && inp.dataUrl) {
+    const parsed = parseDataUrlBytes(inp.dataUrl);
+    if (parsed) pngBuf = parsed.buffer;
+  }
+  if (!pngBuf && inp.orig) {
+    pngBuf = dustTiler.encodeRgbaPng(inp.orig.data, inp.orig.width, inp.orig.height);
+  }
+  if (!pngBuf) return null;
+  const res = useOnnxVision()
+    ? await getOnnxVision().detectPoseOnBox(pngBuf, box)
+    : await runPoseOnBoxBinary(pngBuf, box);
+  return (res && res.ok && res.top && res.bottom && res.left && res.right) ? res : null;
+}
+
+function decodeOverlayRgbaFromInput(inp) {
+  let buf = inp && inp.pngBuffer ? (Buffer.isBuffer(inp.pngBuffer) ? inp.pngBuffer : Buffer.from(inp.pngBuffer)) : null;
+  if (!buf && inp && inp.dataUrl) {
+    const p = parseDataUrlBytes(inp.dataUrl);
+    if (p && p.buffer) buf = p.buffer;
+  }
+  if (!buf || !buf.length) return null;
+  let img = nativeImage.createFromBuffer(buf);
+  if (!img || img.isEmpty()) return null;
+  const sz = img.getSize();
+  if (!sz || sz.width < 16 || sz.height < 16) return null;
+  if (sz.width > 1280) {
+    img = img.resize({ width: 1280, quality: 'good' });
+  }
+  const rs = img.getSize();
+  const bmp = img.toBitmap(); // BGRA
+  const rgba = new Uint8ClampedArray(rs.width * rs.height * 4);
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] = bmp[i + 2];
+    rgba[i + 1] = bmp[i + 1];
+    rgba[i + 2] = bmp[i];
+    rgba[i + 3] = 255;
+  }
+  return { data: rgba, width: rs.width, height: rs.height };
+}
+
+function ensureSubjectService() {
+  if (!subjectService) {
+    subjectService = agentHarness.createSubjectService({
+      getAiRouter: () => aiRouter,
+      runLocal: runLocalFuselage,
+      runSam: runSamLocal,
+      refinePointsOnBox: runPoseOnBoxLocal,
+      decodeRgbaForOverlay: decodeOverlayRgbaFromInput,
+      maxCache: 8
+    });
+  }
+  return subjectService;
+}
+
+function stampBoxAlpha(mask, w, h, acBox) {
+  if (!acBox) return mask;
+  const out = mask || new Float32Array(w * h);
+  const x0 = Math.max(0, Math.floor(acBox.x * w));
+  const y0 = Math.max(0, Math.floor(acBox.y * h));
+  const x1 = Math.min(w, Math.ceil((acBox.x + acBox.w) * w));
+  const y1 = Math.min(h, Math.ceil((acBox.y + acBox.h) * h));
+  for (let y = y0; y < y1; y++) {
+    const row = y * w;
+    for (let x = x0; x < x1; x++) out[row + x] = 1;
+  }
+  return out;
+}
+
+function buildBoxAlphaMask(w, h, acBox) {
+  if (!acBox) return null;
+  return stampBoxAlpha(new Float32Array(w * h), w, h, acBox);
+}
+
+function boxFromFuselagePoints(res) {
+  if (!res || !res.ok) return null;
+  if (res.box && typeof res.box === 'object') return res.box;
+  const pts = [res.top, res.bottom, res.left, res.right].filter((p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)));
+  if (pts.length < 2) return null;
+  let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+  for (const p of pts) {
+    const px = Number(p.x), py = Number(p.y);
+    if (px < x0) x0 = px;
+    if (px > x1) x1 = px;
+    if (py < y0) y0 = py;
+    if (py > y1) y1 = py;
+  }
+  const padX = Math.max(0.01, (x1 - x0) * 0.04);
+  const padY = Math.max(0.01, (y1 - y0) * 0.06);
+  return {
+    x: Math.max(0, x0 - padX),
+    y: Math.max(0, y0 - padY),
+    w: Math.min(1, x1 + padX) - Math.max(0, x0 - padX),
+    h: Math.min(1, y1 + padY) - Math.max(0, y0 - padY)
+  };
+}
+
+ipcMain.handle('jp:ai-registry', async () => ensureAiServices().aiRouter.getRegistry());
+ipcMain.handle('jp:ai-get-config', async () => {
+  const { aiRouter: r } = ensureAiServices();
+  return { ok: true, config: r.getConfig(), canEncrypt: r.store.canEncrypt() };
+});
+ipcMain.handle('jp:ai-set-config', async (_event, patch) => {
+  const { aiRouter: r } = ensureAiServices();
+  return { ok: true, config: r.setConfig(patch || {}), canEncrypt: r.store.canEncrypt() };
+});
+ipcMain.handle('jp:ai-apply-preset', async (_event, presetId) => {
+  const { aiRouter: r } = ensureAiServices();
+  return { ok: true, config: r.applyPreset(String(presetId || 'local')) };
+});
+ipcMain.handle('jp:ai-set-provider-key', async (_event, id, key) => {
+  const { aiRouter: r } = ensureAiServices();
+  return r.setProviderKey(String(id || ''), String(key || ''));
+});
+ipcMain.handle('jp:ai-delete-provider-key', async (_event, id) => {
+  const { aiRouter: r } = ensureAiServices();
+  return r.deleteProviderKey(String(id || ''));
+});
+ipcMain.handle('jp:ai-clear-all-secrets', async () => {
+  const { aiRouter: r } = ensureAiServices();
+  return r.clearAllSecrets();
+});
+ipcMain.handle('jp:ai-detect-cli', async () => {
+  const { aiRouter: r } = ensureAiServices();
+  return { ok: true, agents: r.detectCliAgents() };
+});
+ipcMain.handle('jp:ai-browse-cli', async () => {
+  const res = await dialog.showOpenDialog(mainWindow || undefined, {
+    title: '选择本机 CLI Agent 可执行文件',
+    properties: ['openFile']
+  });
+  if (res.canceled || !res.filePaths || !res.filePaths.length) return { ok: false, canceled: true };
+  return { ok: true, executablePath: res.filePaths[0] };
+});
+ipcMain.handle('jp:ai-test-provider', async (_event, id) => {
+  const { aiRouter: r } = ensureAiServices();
+  return r.testProvider(String(id || ''));
+});
+ipcMain.handle('jp:ai-list-models', async (_event, id) => {
+  const { aiRouter: r } = ensureAiServices();
+  return r.listProviderModels(String(id || ''));
+});
+ipcMain.handle('jp:ai-estimate-tiling', async (_event, meta, dustCfg) => {
+  return { ok: true, estimate: dustTiler.estimateTiling(meta, dustCfg) };
+});
+ipcMain.handle('jp:ai-training-stats', async () => {
+  const { trainingStore: ts } = ensureAiServices();
+  return { ok: true, stats: ts.getStats() };
+});
+ipcMain.handle('jp:ai-training-export', async (_event, legacyFeedback) => {
+  const { trainingStore: ts } = ensureAiServices();
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const pick = await dialog.showSaveDialog(mainWindow || undefined, {
+    title: '导出训练素材包',
+    defaultPath: path.join(app.getPath('downloads'), `jp_train_bundle_${stamp}.zip`),
+    filters: [{ name: 'ZIP 训练包', extensions: ['zip'] }]
+  });
+  if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+  return trainingCollector.exportBundleToFile(ts, pick.filePath, { legacyFeedback });
+});
+ipcMain.handle('jp:ai-training-clear', async (_event, scope) => {
+  const { trainingStore: ts } = ensureAiServices();
+  return { ok: true, stats: ts.clear(scope || 'all') };
+});
+ipcMain.handle('jp:ai-training-open-dir', async () => {
+  const { trainingStore: ts } = ensureAiServices();
+  fs.mkdirSync(ts.rootDir, { recursive: true });
+  await shell.openPath(ts.rootDir);
+  return { ok: true };
+});
 let lrPendingSession = null;
 const lrSessionQueue = [];
 let lrLastAnalysis = null; // { sessionId, width, height, forbidden } for apply-time re-check
@@ -51,7 +409,8 @@ const LR_DEFAULTS = {
   detectEdges: true,
   dustSens: 'std',
   rawDirs: [],
-  previewMaxEdge: 1600
+  previewMaxEdge: 1600,
+  lightroomExePath: ''
 };
 
 function lrSettingsPath() {
@@ -74,6 +433,7 @@ function loadLrSettings() {
   /* 机身安全边距：以检测预览缓冲区长边的千分比为准（与导入图片分辨率无关） */
   const pctNum = Number(out.safetyMarginPct);
   out.safetyMarginPct = (Number.isFinite(pctNum) && pctNum >= 0 && pctNum <= 50) ? pctNum : LR_DEFAULTS.safetyMarginPct;
+  out.lightroomExePath = typeof out.lightroomExePath === 'string' ? out.lightroomExePath.trim() : '';
   return out;
 }
 
@@ -83,6 +443,10 @@ function saveLrSettings(patch) {
   if (!Array.isArray(next.rawDirs)) next.rawDirs = cur.rawDirs;
   next.rawDirs = next.rawDirs.filter((d) => typeof d === 'string' && d);
   if (['auto', 'catalog', 'xmp'].indexOf(next.channelPreference) < 0) next.channelPreference = 'auto';
+  next.lightroomExePath = typeof next.lightroomExePath === 'string' ? next.lightroomExePath.trim() : '';
+  if (patch && Object.prototype.hasOwnProperty.call(patch, 'lightroomExePath')) {
+    try { lrBridge.launcher.clearCache(); } catch {}
+  }
   try { fs.mkdirSync(path.dirname(lrSettingsPath()), { recursive: true }); fs.writeFileSync(lrSettingsPath(), JSON.stringify(next, null, 2), 'utf8'); } catch {}
   return next;
 }
@@ -211,28 +575,54 @@ async function calibrateSessionLens(session, corrected, maxEdge) {
 }
 
 /* ---------- 工具函数 ---------- */
-function isSupportedImage(filePath) {
+/* 启动 / 参数路径一律异步 stat（带 3s 超时）：命令行参数指向慢盘、故障 USB 盘或不可达网络路径时，
+   同步 statSync 会卡死主进程事件循环，窗口永不出现。 */
+const ARG_STAT_TIMEOUT_MS = startupUtils.DEFAULT_STAT_TIMEOUT_MS;
+
+async function isSupportedImageAsync(filePath) {
   if (!filePath || typeof filePath !== 'string') return false;
   const ext = path.extname(filePath).toLowerCase();
   if (!IMAGE_EXTS.has(ext)) return false;
   try {
-    return fs.statSync(filePath).isFile();
-  } catch {
+    return (await startupUtils.statWithTimeout(filePath, ARG_STAT_TIMEOUT_MS)).isFile();
+  } catch (err) {
+    bootLog(`skip image ${filePath}: ${err && err.message ? err.message : err}`);
     return false;
   }
 }
 
-function extractImageArgs(argv) {
-  if (!Array.isArray(argv)) return [];
-  const start = app.isPackaged ? 1 : 2;
-  const out = [];
-  for (let i = start; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg || arg.startsWith('-')) continue;
-    const resolved = path.resolve(arg);
-    if (isSupportedImage(resolved)) out.push(resolved);
-  }
-  return out;
+function extractImageArgsAsync(argv) {
+  return startupUtils.extractImageArgsAsync(argv, {
+    isPackaged: app.isPackaged,
+    timeoutMs: ARG_STAT_TIMEOUT_MS,
+    log: bootLog
+  });
+}
+
+/* 参数路径读取超时 / 不可用时给用户明确提示（ENOENT 维持原有静默跳过行为） */
+let lastSkipNoticeKey = '';
+function notifySkippedArgs(skipped) {
+  if (!Array.isArray(skipped) || !skipped.length) return;
+  const notable = skipped.filter((s) => s && s.code !== 'ENOENT');
+  if (!notable.length) return;
+  const key = notable.map((s) => `${s.path}|${s.reason}`).join('\n');
+  if (key === lastSkipNoticeKey) return;
+  lastSkipNoticeKey = key;
+  const detail = notable.slice(0, 3).map((s) => `${s.path}\n  ${s.reason}`).join('\n');
+  bootLog(`notify skipped args: ${notable.map((s) => `${s.path} (${s.reason})`).join(' ; ')}`);
+  const opts = {
+    type: 'warning',
+    title: APP_NAME,
+    message: '图片未能载入，已跳过',
+    detail: `以下图片路径读取超时或不可用（磁盘 / 网络无响应），已跳过：\n${detail}`,
+    buttons: ['知道了']
+  };
+  try {
+    const p = (mainWindow && !mainWindow.isDestroyed())
+      ? dialog.showMessageBox(mainWindow, opts)
+      : dialog.showMessageBox(opts);
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {}
 }
 
 function getIndexHtmlPath() {
@@ -350,8 +740,10 @@ async function sendFileAtIndex(idx, fromExternal) {
   }
 }
 
-function enqueueFiles(paths, fromExternal) {
-  const valid = paths.filter(isSupportedImage);
+async function enqueueFiles(paths, fromExternal) {
+  if (!Array.isArray(paths) || !paths.length) return;
+  const checks = await Promise.all(paths.map((p) => isSupportedImageAsync(p)));
+  const valid = paths.filter((_, i) => checks[i]);
   if (!valid.length) return;
 
   for (const p of valid) {
@@ -804,29 +1196,45 @@ ipcMain.handle('jp:storage-summary', async () => {
   };
 });
 
+ipcMain.handle('jp:clear-subject-cache', () => {
+  if (subjectService && typeof subjectService.clearCache === 'function') {
+    subjectService.clearCache();
+  }
+  return { ok: true };
+});
+
 ipcMain.handle('jp:detect-fuselage', async (_event, dataUrl) => {
-  if (useOnnxVision()) {
-    return getOnnxVision().detectFuselage(dataUrl);
-  }
-  const bin = getVisionBinPath();
-  if (!fs.existsSync(bin)) return { ok: false, error: 'vision binary missing' };
-  const m = typeof dataUrl === 'string' && /^data:image\/\w+;base64,(.+)$/.exec(dataUrl);
-  if (!m) return { ok: false, error: 'invalid image data' };
-  const tmpFile = path.join(os.tmpdir(), 'jp-vis-' + crypto.randomBytes(6).toString('hex') + '.jpg');
-  try {
-    await fs.promises.writeFile(tmpFile, Buffer.from(m[1], 'base64'));
-    const stdout = await new Promise((resolve, reject) => {
-      execFile(bin, [tmpFile], { timeout: 15000 }, (err, out) => {
-        if (err) reject(err);
-        else resolve(String(out || '').trim());
-      });
-    });
-    return JSON.parse(stdout);
-  } catch (err) {
-    return { ok: false, error: err && err.message ? err.message : String(err) };
-  } finally {
-    fs.promises.unlink(tmpFile).catch(() => {});
-  }
+  const { subjectService: svc } = ensureAiServices();
+  const parsed = parseDataUrlBytes(dataUrl);
+  const res = await svc.detectSubject({
+    dataUrl: typeof dataUrl === 'string' ? dataUrl : '',
+    pngBuffer: parsed ? parsed.buffer : undefined,
+    mime: parsed ? parsed.mime : undefined
+  });
+  if (!res || !res.ok) return res;
+  // Strip raw full.mask base64 over IPC to keep renderer payload tiny; main cache retains it for dust
+  return {
+    ok: true,
+    engine: res.engine,
+    source: res.source,
+    requestedMode: res.requestedMode || res.engine,
+    providerId: res.providerId || '',
+    providerName: res.providerName || '',
+    extUsed: !!res.extUsed,
+    extError: res.extError || '',
+    top: res.top,
+    bottom: res.bottom,
+    left: res.left,
+    right: res.right,
+    points: res.points,
+    aircraftBox: res.aircraftBox,
+    fullContour: (res.full && res.full.contour) || [],
+    coreContour: (res.core && res.core.contour) || [],
+    excludeBoxes: res.excludeBoxes || [],
+    extRaw: res.extRaw || null,
+    qc: res.qc || null,
+    cached: !!res.cached
+  };
 });
 
 /* ---------- 脏点识别模型（与试车台「检查灰尘」同源：jp-dust CoreML / ONNX） ---------- */
@@ -1181,14 +1589,37 @@ ipcMain.handle('jp:lr-analyze', async (_event, payload) => {
       Math.max(orig.width, orig.height) * (Number.isFinite(safetyMarginPct) && safetyMarginPct >= 0 ? safetyMarginPct : 2) / 1000
     ));
     const allowBoundary = settings.detectEdges !== false;
-    const seg = dustEngine.segmenter.segment({ image: orig, safetyMarginPx: safetyMarginPx });
+    const { aiRouter: activeAi, subjectService: subjSvc } = ensureAiServices();
+    const aiCfg = activeAi.getConfig();
+    const splitKey = crypto.createHash('sha256').update(orig.data.subarray(0, Math.min(orig.data.length, 65536))).digest('hex');
+    const acPng = dustTiler.encodeRgbaPng(orig.data, orig.width, orig.height);
+    // Unified subject detection: single source of truth; dust module consumes pixel-accurate full.mask (+ excludeBoxes)
+    const subjRes = await subjSvc.detectSubject({ orig, pngBuffer: acPng, imageKey: splitKey });
+    let subjectAlpha = null;
+    if (subjRes && subjRes.ok) {
+      if (subjRes.full && subjRes.full.mask) {
+        subjectAlpha = agentHarness.contourRefiner.rasterizeBitMaskToFloat(subjRes.full.mask, orig.width, orig.height, subjectAlpha);
+      } else if (subjRes.aircraftBox) {
+        subjectAlpha = stampBoxAlpha(subjectAlpha, orig.width, orig.height, subjRes.aircraftBox);
+      }
+      if (Array.isArray(subjRes.excludeBoxes)) {
+        for (const ex of subjRes.excludeBoxes) {
+          subjectAlpha = stampBoxAlpha(subjectAlpha, orig.width, orig.height, ex);
+        }
+      }
+    }
+    const seg = dustEngine.segmenter.segment({
+      image: orig,
+      subjectAlpha: subjectAlpha || undefined,
+      safetyMarginPx: safetyMarginPx
+    });
 
-    // 主路径：直接复用试车台「检查灰尘」的脏点识别模型（jp-dust，CoreML/ONNX）。
-    // 模型把坐标归一化输出，映射回预览图空间并套用禁区掩码；仅当模型不可用或
-    // 执行失败时才回退到内置启发式检测器（dust-v15-sky）。
+    // 主路径：直接复用试车台「检查灰尘」的脏点识别模型（jp-dust，CoreML/ONNX），
+    // 或在用户于「02 · AI引擎」切换为混合/外部/双引擎模式时调用 agent-harness。
     let modelDetections = null;
     let detectorEngine = '';
     let modelError = '';
+    const dustAiCfg = aiCfg.capabilities.dust || { mode: 'local' };
     /* P3：渲染端已用同一套检测（官方同款除尘图 + jp-dust 模型）跑出脏点结果时，
        联动直接复用这些检出生成修复方案，不再重复跑检测模型 */
     const pre = (Array.isArray(p.precomputed) && p.precomputed.length)
@@ -1210,16 +1641,45 @@ ipcMain.handle('jp:lr-analyze', async (_event, payload) => {
         detectorEngine = 'dust-model-reused';
       } else {
         const inputs = await buildDustModelInputs(orig, 1024);
-        const sensArg = (settings.dustSens === 'low' || settings.dustSens === 'high') ? settings.dustSens : 'std';
-        const mres = await runDustModelPng(inputs.origPng, inputs.eqPng, sensArg);
-        if (mres && mres.ok && Array.isArray(mres.spots)) {
-          modelDetections = dustEngine.fromModelSpots(mres.spots, orig.width, orig.height, {
-            forbidden: seg.forbidden,
-            allowBoundary: allowBoundary
+        const sensArg = (dustAiCfg.sensitivity === 'low' || dustAiCfg.sensitivity === 'high')
+          ? dustAiCfg.sensitivity
+          : ((settings.dustSens === 'low' || settings.dustSens === 'high') ? settings.dustSens : 'std');
+        if (dustAiCfg.mode !== 'external') {
+          const mres = await runDustModelPng(inputs.origPng, inputs.eqPng, sensArg);
+          if (mres && mres.ok && Array.isArray(mres.spots)) {
+            modelDetections = dustEngine.fromModelSpots(mres.spots, orig.width, orig.height, {
+              forbidden: seg.forbidden,
+              allowBoundary: allowBoundary
+            });
+            detectorEngine = 'dust-model-' + (mres.engine || 'v14');
+          } else {
+            modelError = (mres && mres.error) || 'model_failed';
+          }
+        }
+        if (dustAiCfg.mode === 'external' || dustAiCfg.mode === 'hybrid' || dustAiCfg.mode === 'dual_fuse') {
+          const eqImg = dustEngine.equalizeImage(orig);
+          const extRes = await agentHarness.runExternalDust(activeAi, dustAiCfg, orig, eqImg, seg, {
+            splitKey,
+            weakSpots: modelDetections || []
           });
-          detectorEngine = 'dust-model-' + (mres.engine || 'v14');
-        } else {
-          modelError = (mres && mres.error) || 'model_failed';
+          if (extRes.ok) {
+            const extDet = dustEngine.fromModelSpots(extRes.spots, orig.width, orig.height, {
+              forbidden: seg.forbidden,
+              allowBoundary: allowBoundary
+            });
+            if (dustAiCfg.mode === 'external' || !modelDetections) {
+              modelDetections = extDet;
+              detectorEngine = 'ai-external-' + dustAiCfg.strategy;
+            } else {
+              const fused = modelDetections.concat(extDet);
+              modelDetections = fused;
+              detectorEngine = detectorEngine + '+ai-' + dustAiCfg.strategy;
+            }
+          } else if (!aiCfg.fallbackToLocal && dustAiCfg.mode === 'external') {
+            return { ok: false, error: extRes.error || 'external_dust_failed' };
+          } else {
+            modelError = modelError || extRes.error || '';
+          }
         }
       }
     } catch (err) {
@@ -1247,7 +1707,17 @@ ipcMain.handle('jp:lr-analyze', async (_event, payload) => {
       },
       exif: session ? { cameraModel: session.cameraModel || '', rawPath: rawPath } : null
     });
-    const plan = result.plan;
+    let plan = result.plan;
+    const verCfg = aiCfg.capabilities.verifier;
+    if (verCfg && verCfg.enabled) {
+      try {
+        const verOut = await agentHarness.runVerifierLoop(plan, {
+          maxRounds: verCfg.maxRounds,
+          mode: verCfg.mode
+        });
+        plan = verOut.plan;
+      } catch {}
+    }
     let sky = 0;
     let subj = 0;
     const skyMask = seg.skyMask;
@@ -1452,19 +1922,41 @@ ipcMain.handle('jp:lr-find-photo', async (_event, payload) => {
 });
 
 ipcMain.handle('jp:lr-launch', async () => {
-  try {
-    if (process.platform === 'darwin') {
-      execFile('open', ['-a', 'Adobe Lightroom Classic'], () => {});
-      return { ok: true };
-    }
-    if (process.platform === 'win32') {
-      execFile('cmd', ['/c', 'start', '', 'Adobe Lightroom Classic'], () => {});
-      return { ok: true };
-    }
-    return { ok: false, error: 'unsupported_platform' };
-  } catch (err) {
-    return { ok: false, error: err && err.message ? err.message : String(err) };
+  const settings = loadLrSettings();
+  return lrBridge.launcher.launchLightroom({
+    configuredPath: settings.lightroomExePath,
+    readShortcutLink: (lnkPath) => shell.readShortcutLink(lnkPath),
+    log: bootLog
+  });
+});
+
+ipcMain.handle('jp:lr-browse-exe', async () => {
+  const isWin = process.platform === 'win32';
+  const settings = loadLrSettings();
+  const defaultPath = settings.lightroomExePath && fs.existsSync(settings.lightroomExePath)
+    ? path.dirname(settings.lightroomExePath)
+    : undefined;
+  const res = await dialog.showOpenDialog(mainWindow || undefined, {
+    title: '选择 Lightroom Classic 可执行文件 (Lightroom.exe)',
+    defaultPath,
+    properties: ['openFile'],
+    filters: isWin
+      ? [
+          { name: 'Lightroom Classic (Lightroom.exe)', extensions: ['exe'] },
+          { name: '所有文件', extensions: ['*'] }
+        ]
+      : undefined
+  });
+  if (res.canceled || !res.filePaths || !res.filePaths.length) {
+    return { ok: false, canceled: true };
   }
+  const chosen = String(res.filePaths[0] || '').trim();
+  if (!chosen || !lrBridge.launcher.isExistingExe(chosen)) {
+    return { ok: false, error: 'invalid_executable' };
+  }
+  const next = saveLrSettings({ lightroomExePath: chosen });
+  bootLog('[lr-launch] user selected exe: ' + chosen);
+  return { ok: true, executablePath: chosen, settings: next };
 });
 
 /* ---------- 检查更新 ---------- */
@@ -1492,25 +1984,31 @@ function handleProtocolUrl(url) {
   focusMainWindow();
   return true;
 }
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-} else {
+/* 单实例锁已在文件顶部（重模块 require 之前）获取；这里只负责挂接主实例事件 */
+if (gotLock) {
   app.on('open-url', (event, url) => {
     event.preventDefault();
     handleProtocolUrl(url);
   });
 
   app.on('second-instance', (_event, argv) => {
+    bootLog(`second-instance argv=${JSON.stringify(argv || [])}`);
     const protoArg = (argv || []).find((a) => isProtocolUrl(a));
     if (protoArg) { handleProtocolUrl(protoArg); return; }
-    const imgs = extractImageArgs(argv);
     if (!mainWindow) createWindow();
-    if (imgs.length) {
-      enqueueFiles(imgs, true);
-    } else {
+    // 参数校验异步执行，不阻塞主进程事件循环
+    extractImageArgsAsync(argv).then((res) => {
+      bootLog(`second-instance args files=${res.files.length} skipped=${res.skipped.length}`);
+      notifySkippedArgs(res.skipped);
+      if (res.files.length) {
+        enqueueFiles(res.files, true);
+      } else {
+        focusMainWindow();
+      }
+    }).catch((err) => {
+      bootLog(`second-instance args error: ${err && err.stack ? err.stack : err}`);
       focusMainWindow();
-    }
+    });
   });
 
   // macOS：Lightroom 后期处理打开 / Finder 打开方式 / 拖到 Dock 图标
@@ -1521,6 +2019,9 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    appReadyHandled = true;
+    clearTimeout(bootWatchdog);
+    bootLog(`ready v${app.getVersion()}`);
     app.setName(APP_NAME);
     loadSavedAppTheme();
     if (typeof jpStats.setAppTheme === 'function') jpStats.setAppTheme(currentAppTheme);
@@ -1556,9 +2057,16 @@ if (!gotLock) {
     } catch {
       lrService = null;
     }
-    const startupImgs = extractImageArgs(process.argv);
-    if (startupImgs.length) enqueueFiles(startupImgs, true);
+    // 先建窗口，再异步校验命令行图片参数（慢盘 / 不可达网络路径最多等 3s 后跳过，不阻塞窗口出现）
     createWindow();
+    bootLog('window-created');
+    extractImageArgsAsync(process.argv).then((res) => {
+      bootLog(`startup args files=${res.files.length} skipped=${res.skipped.length}`);
+      if (res.files.length) enqueueFiles(res.files, true);
+      notifySkippedArgs(res.skipped);
+    }).catch((err) => {
+      bootLog(`startup args error: ${err && err.stack ? err.stack : err}`);
+    });
     try { app.setAsDefaultProtocolClient('jptoolbox'); } catch {}
     const startupProto = pendingProtocolUrl || (process.argv || []).find((a) => isProtocolUrl(a));
     if (startupProto) {
@@ -1585,6 +2093,9 @@ if (!gotLock) {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
       else focusMainWindow();
     });
+  }).catch((err) => {
+    bootLog(`ready error: ${err && err.stack ? err.stack : err}`);
+    try { app.exit(1); } catch { try { process.exit(1); } catch {} }
   });
 
   let flushingBeforeQuit = false;

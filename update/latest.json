@@ -1,24 +1,24 @@
 {
-  "version": "1.1.4",
-  "tag": "v1.1.4",
-  "releasedAt": "2026-12-22T14:28:07Z",
-  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.4",
-  "notes": "## 更新内容\n\n1. **全面适配官网最新 `chunk 6732` 算法**：\n   - 新版亮度 / RGB 直方图升级为全像素 BT.709 亮度、`1..254` 峰值缩放、边缘 `3px` 橙色溢出竖条与底部官方统计行（`shadows / highlights clipped / mean`、`mean R/G/B`）；保留白底、橙色水平均值线与左右灰边，放大图灯箱同步展示加粗统计栏，旧版 `histogram.php` 对照完整保留。\n   - 新版除尘图与 `jp-dust` 脏点检测引擎全面对齐官方最新全分辨率与扣除纯黑档 `n[0]` 的均衡公式；新增「模拟官方 JPEG q92 压缩」开关（默认开启与官网一致），移除已无需保留的「严格 1:1」开关，保留旧版 Lanczos3/Q16 对照。\n2. **修复曝光与对比度判定矛盾**：`tailStats()` 统一为全像素口径，整体偏亮 / 偏暗增加平均亮度门槛，并加入高光/暗部与整体曝光互斥保护及明细行展示。\n3. **视图无压缩显示**：移除长边 `4200px` 缩放限制，软件内视图、1:1 查看与全分辨率除尘均直接按原图像素处理（`computeHist` / `dustApplyCanvas` 改为分条读写控内存）。\n4. **AI 主体识别与交互优化**：接入 SAM 2.1 升级、外部轮廓主导窄带吸附、多信号自动二轮纠错、`centerPoints` 居中四点融合与 `coreHull ∩ fullBin` 核心筒裁切；「模型接入」自动记忆上一次编辑的配置。\n5. **快捷上传修复**：修复 Airplane-Pictures 自动填充注册号位置（准确填入 Auto-fill 行左侧输入框）及真实上传页入口。\n6. 版本统一为 1.1.4（macOS Apple Silicon / Windows x64，Windows 安装包内置 SAM 2.1 ONNX 模型，体积约 337 MB）。",
+  "version": "1.1.5",
+  "tag": "v1.1.5",
+  "releasedAt": "2026-12-24T16:14:17Z",
+  "releaseUrl": "https://github.com/VicleeU/jetphotos-local-toolbox/releases/tag/v1.1.5",
+  "notes": "## 更新内容\n\n1. **修复 Windows 端「启动 Lightroom」找不到程序的问题**：\n   - 不再将产品显示名直接交给 `cmd /c start` 执行，新增 7 级全异步 `Lightroom.exe` 解析链路（环境变量 → 已保存配置/会话缓存 → 开始菜单与桌面 `.lnk` 快捷方式原生宽字符解析 → 标准安装目录 → 异步 `reg.exe` 查询 `.lrcat` 文件关联 / App Paths / 按语义版本降序的卸载表 → 异步 PowerShell 运行中进程与 UTF-8 卸载表 → 本地就绪固定盘浅扫描，自动避开离线 NAS 网络映射盘与未就绪读卡器）。\n   - Windows 端自动未命中时引导一键弹窗手动选择 `Lightroom.exe` 并持久化记住（绿色版 / 便携版同样适用）；macOS 与 Windows 双端均如实反馈启动错误，不再误报「正在启动」。\n2. **AI 主体识别与居中检查精度升级**：\n   - 外部 VLM 识别叠加 10×10 坐标参考网格并优化航空主体/核心筒提示词；\n   - 「AI 描边+本地精修」与「AI 定位+SAM 抠边」接入裁框局部 `jp-pose`（macOS 原生 `--pose-box` / Windows ONNX `detectPoseOnBox`）智能融合居中四点，带防垂尾拉偏保护；\n   - 新增机身核心筒过切三段式检测、VLM 视觉复核修复与 SAM 防咬穿保护（深色涂装面对暗色背景不再咬穿机身）；\n   - 居中检查上下左右距离标牌升级为透明底彩色细框样式，视野更清爽。\n3. **跨平台 CLI Agent（WorkBuddy CLI / Claude Code / Codex / Antigravity）全面可用化**：\n   - 优化 macOS 与 Windows 本机可执行文件探测与模型列表拉取，修复无头调用参数顺序、stdin 挂起与 Windows `.cmd` shim 兼容问题；\n   - 默认 CLI 超时提升至 `240s`（最高支持 `600s`），新增内置 `Claude Code` 配置项。\n4. 版本统一为 **1.1.5**（macOS Apple Silicon DMG 约 247 MB / Windows x64 Setup 约 337 MB）。",
   "assets": {
     "mac-arm64": {
-      "name": "jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg",
-      "size": 259333723,
-      "sha256": "c4f14610c04e0f54c6d3da9073e9148371521f5db7f70ed0e71cfd812759c5e5",
+      "name": "jetphotos-local-toolbox-1.1.5-macOS-arm64.dmg",
+      "size": 259358426,
+      "sha256": "a2405f31a7c185ff6071103891690df46c3a33dc2ad65a91d45ca22acf277483",
       "urls": [
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.4/jetphotos-local-toolbox-1.1.4-macOS-arm64.dmg"
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.5/jetphotos-local-toolbox-1.1.5-macOS-arm64.dmg"
       ]
     },
     "win-x64": {
-      "name": "jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe",
-      "size": 353322453,
-      "sha256": "34f51eca38ee7d95727b92cbd42f2134a08ddbaf1159a9acfd74bf2373d4d454",
+      "name": "jetphotos-local-toolbox-1.1.5-Setup-win-x64.exe",
+      "size": 353338080,
+      "sha256": "c3afa4d0fb3c74738e184213e88db4921c0fd98f1ac57c2769f3fb93193c5e63",
       "urls": [
-        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.4/jetphotos-local-toolbox-1.1.4-Setup-win-x64.exe"
+        "https://github.com/VicleeU/jetphotos-local-toolbox/releases/download/v1.1.5/jetphotos-local-toolbox-1.1.5-Setup-win-x64.exe"
       ]
     }
   }

@@ -64,7 +64,7 @@ function resizeBilinear8(src, sw, sh, dw, dh) {
   return { w: dw, h: dh, r: r, g: g, b: b };
 }
 
-/** 8 位逐通道直方图均衡（CDF 含当前档，四舍五入），与官网 o(e,t) mode="eq" 一致。 */
+/** 8 位逐通道直方图均衡（官网 chunk 6732 口径：扣纯黑档 n[0]，round(255*(acc-r0)/(n-r0))）。 */
 function equalize8(img) {
   const n = img.w * img.h;
   const chs = [img.r, img.g, img.b];
@@ -74,10 +74,16 @@ function equalize8(img) {
     const hist = new Uint32Array(256);
     for (let i = 0; i < n; i++) hist[arr[i]]++;
     const lut = new Uint8Array(256);
-    let acc = 0;
-    for (let v = 0; v < 256; v++) {
-      acc += hist[v];
-      lut[v] = Math.round(255 * acc / n);
+    const r0 = hist[0];
+    if (r0 === n || n <= 0) {
+      for (let v = 0; v < 256; v++) lut[v] = v;
+    } else {
+      let acc = 0;
+      const denom = n - r0;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        lut[v] = Math.round(255 * (acc - r0) / denom);
+      }
     }
     for (let i = 0; i < n; i++) dst[i] = lut[arr[i]];
   }

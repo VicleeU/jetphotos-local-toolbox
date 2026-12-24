@@ -4,7 +4,8 @@
  * 原文件直传上传模块 · 完全独立的 Electron 子模块
  * ------------------------------------------------------------
  * 与「图片试车台」审图逻辑及「JP 统计台」完全解耦：
- *  - 支持 JetPhotos（jetphotos.com）与 Planespotters.net（planespotters.net）
+ *  - 支持 JetPhotos（jetphotos.com）、Planespotters.net（planespotters.net）、Airplane-Pictures（airplane-pictures.net）、
+ *    TOGAphotos（togaphotos.com）与 XZphotos（xzphotos.cn），站点清单见 ./sites.js
  *  - 独立持久化会话分区（persist:jp-upload），一次登录长期保持
  *  - 内置窗口沿用 Chromium 引擎，但对外呈现为同版本 Microsoft Edge 的正常浏览器指纹
  *    （UA / UA-CH / Accept-Language 经 CDP 原生覆盖，HTTP 头由会话级钩子补齐），
@@ -148,55 +149,7 @@ async function applyEdgeProfile(target, opts) {
   }
 }
 
-const SITES = {
-  jetphotos: {
-    id: 'jetphotos',
-    label: 'JetPhotos',
-    hostRe: /(^|\.)jetphotos\.com$/i,
-    entryUrl: 'https://www.jetphotos.com/addphotos/',
-    uploadUrls: [
-      'https://www.jetphotos.com/addphotos/',
-      'https://www.jetphotos.com/upload/'
-    ],
-    loginUrl: 'https://www.jetphotos.com/login',
-    homeUrl: 'https://www.jetphotos.com/',
-    uploadPathRe: /\/(addphotos|upload)(\/|\.php|$|\?)/i,
-    loginPathRe: /\/(login|members\/login)(\/|\.php|$|\?)/i,
-    preferredLoginRedirectRe: /^\/sign-?in(\/|$|\?)/i
-  },
-  planespotters: {
-    id: 'planespotters',
-    label: 'Planespotters.net',
-    hostRe: /(^|\.)planespotters\.net$/i,
-    entryUrl: 'https://www.planespotters.net/upload',
-    uploadUrls: [
-      'https://www.planespotters.net/upload',
-      'https://www.planespotters.net/photos/upload',
-      'https://www.planespotters.net/user/upload'
-    ],
-    loginUrl: 'https://www.planespotters.net/user/login',
-    homeUrl: 'https://www.planespotters.net/',
-    uploadPathRe: /\/(upload|photos\/upload|user\/upload)(\/|$|\?)/i,
-    loginPathRe: /\/(login|user\/login|signin|sign-in)(\/|$|\?)/i
-  },
-  airplanepictures: {
-    id: 'airplanepictures',
-    label: 'Airplane-Pictures',
-    hostRe: /(^|\.)airplane-pictures\.net$/i,
-    entryUrl: 'https://www.airplane-pictures.net/upload.php',
-    uploadUrls: [
-      'https://www.airplane-pictures.net/upload.php',
-      'https://www.airplane-pictures.net/upload/',
-      'https://www.airplane-pictures.net/upload-photo.php',
-      'https://www.airplane-pictures.net/photo-upload.php'
-    ],
-    loginUrl: 'https://www.airplane-pictures.net/login.php',
-    homeUrl: 'https://www.airplane-pictures.net/',
-    uploadPathRe: /\/(upload|upload[-_]?photo|photo[-_]?upload)(\/|\.php|$|\?)/i,
-    loginPathRe: /\/(login|signin|sign-in|member-login)(\/|\.php|$|\?)/i,
-    waitForGetDetails: true
-  }
-};
+const { SITES } = require('./sites');
 
 const uploadWindows = new Map(); // siteId -> { win, state }
 let prefsCache = null;
@@ -455,6 +408,14 @@ function buildUploadMetaAutofillScript(reg, airport) {
             if (pt.length <= 120) parts.push(pt);
           }
         }
+        /* Element Plus / Ant Design 等组件库：label 与输入框不在同一层，需回溯表单项容器取标签文字 */
+        var formItem = el.closest('.el-form-item, .form-item, .ant-form-item, .layui-form-item');
+        if (formItem) {
+          var fiLabel = formItem.querySelector('label, .el-form-item__label, .form-label');
+          if (fiLabel) parts.push(fiLabel.textContent || '');
+          var fiAria = formItem.querySelector('[aria-label]');
+          if (fiAria) parts.push(fiAria.getAttribute('aria-label') || '');
+        }
         return parts.join(' ').toLowerCase();
       }
       var inputs = Array.prototype.slice.call(document.querySelectorAll('input')).filter(isVisibleTextInput);
@@ -472,20 +433,28 @@ function buildUploadMetaAutofillScript(reg, airport) {
         var el = inputs[i];
         var sig = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '')).toLowerCase();
         var ctx = contextText(el);
-        if (/search|filter|query|email|user|pass|captcha|date|serial|cn|msn|remark|comment|caption/.test(sig)) continue;
+        if (/search|filter|query|email|user|pass|captcha|date|serial|cn|msn|remark|comment|caption|搜索|关键词|筛选|查找/.test(sig)) continue;
+        /* 按非字母数字切词：autofill_registration / ac_reg 这类带下划线的 name 在 \\b 边界下匹配不到 */
+        var toks = ' ' + sig.replace(/[^a-z0-9]+/g, ' ') + ' ';
+        var isAutofill = toks.indexOf(' autofill ') >= 0;
 
         if (REG) {
           var rs = 0;
-          if (/\\breg(istration)?\\b|ac_?reg|photo_?reg|tail/.test(sig)) rs += 30;
+          if (/\\breg(istration)?\\b|ac_?reg|photo_?reg|tail/.test(sig) ||
+              toks.indexOf(' reg ') >= 0 || toks.indexOf(' registration ') >= 0 || toks.indexOf(' tail ') >= 0) rs += 30;
           else if (/registration|注册号/.test(ctx)) rs += 20;
           if (/airport|icao|iata|location/.test(sig)) rs = 0;
+          /* 站点自带的「自动填充」行（如 Airplane-Pictures 的 autofill_registration / autofill_airport）
+             优先于下方详情表单里的同名字段（详情里的 registration 是给 Get details 回填用的） */
+          if (isAutofill && rs > 0) rs += 20;
           if (rs > regScore) { regScore = rs; regEl = el; }
         }
         if (APT) {
           var as = 0;
-          if (/airport|icao|iata|loc_?code|location/.test(sig)) as += 30;
+          if (/airport|icao|iata|loc_?code|location/.test(sig) || toks.indexOf(' airport ') >= 0) as += 30;
           else if (/airport\\s*code|3 or 4 letter airport|\\bicao\\b|\\bairport\\b|\\blocation\\b/.test(ctx)) as += 20;
           if (/\\breg(istration)?\\b/.test(sig)) as = 0;
+          if (isAutofill && as > 0) as += 20;
           if (as > aptScore) { aptScore = as; aptEl = el; }
         }
       }
@@ -511,6 +480,28 @@ function buildUploadMetaAutofillScript(reg, airport) {
   })(${JSON.stringify(reg || '')}, ${JSON.stringify(airport || '')})`;
 }
 
+/* 按按钮文字匹配并点击页面上的站点自带按钮（如 TOGAphotos 的「自动填充」） */
+function buildClickByTextScript(reSrc) {
+  return `(function(){
+    try {
+      var re = new RegExp(${JSON.stringify(reSrc)}, 'i');
+      var btns = Array.prototype.slice.call(document.querySelectorAll('button, a, input[type="button"], input[type="submit"]'));
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        if (b.disabled) continue;
+        var r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        var txt = String(b.tagName === 'INPUT' ? (b.value || '') : (b.textContent || '')).replace(/\\s+/g, ' ').trim();
+        if (!re.test(txt)) continue;
+        b.scrollIntoView({ block: 'center' });
+        b.click();
+        return true;
+      }
+      return false;
+    } catch (e) { return false; }
+  })()`;
+}
+
 async function tryAutofillUploadMeta(entry, currentUrl, force) {
   if (!entry || !entry.state) return null;
   const { state } = entry;
@@ -525,6 +516,12 @@ async function tryAutofillUploadMeta(entry, currentUrl, force) {
   ).catch(() => null);
   if (res && (res.regFilled || res.aptFilled || res.regFound || res.aptFound)) {
     if (state.metaFilledUrls) state.metaFilledUrls.add(urlKey);
+  }
+  /* 部分站点（如 TOGAphotos）填完注册号后需点击站点自带「自动填充」才会补全机型/航司/MSN */
+  const site = SITES[state.siteId];
+  if (res && res.regFilled && site && site.afterMetaFillClickRe) {
+    const clicked = await wc.executeJavaScript(buildClickByTextScript(site.afterMetaFillClickRe), false).catch(() => false);
+    if (clicked) res.siteAutofillClicked = true;
   }
   return res;
 }
